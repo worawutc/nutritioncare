@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC) - ระบบสั่งอาหารสุขภาพรายเดือน</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #f3f7f6;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #thermal-print-area, #thermal-print-area * { visibility: visible; }
+            #thermal-print-area {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 4mm;
+                background: white;
+                color: black;
+                font-family: 'Sarabun', sans-serif;
+                font-size: 12px;
+                line-height: 1.4;
+            }
+            .page-break { page-break-after: always; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-emerald-600 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header id="main-header" class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-emerald-200 text-lg shrink-0">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="header-org-name" class="font-bold text-sm sm:text-base leading-tight">โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)</h1>
+                        <span id="cloud-sync-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-medium">
+                            <i class="fa-solid fa-hard-drive mr-1"></i>โหมดออฟไลน์
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-teal-100">อาหารเพื่อสุขภาพมาตรฐานโรงพยาบาล • ออกแบบโดยนักกำหนดอาหารวิชาชีพ (Food Safety & Nutrition Care)</p>
+                </div>
+            </div>
+
+            <!-- Right Navigation & Staff Access -->
+            <div class="flex items-center gap-2 flex-wrap ml-auto">
+                <button id="header-staff-login-btn" onclick="requestStaffAccess('kitchen')" class="bg-teal-950/70 hover:bg-teal-950 border border-teal-500/50 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-lock text-emerald-300"></i> เจ้าหน้าที่ / ครัว
+                </button>
+                <div id="current-staff-badge" class="hidden items-center gap-1.5 bg-teal-950/80 border border-teal-500/60 px-3 py-1.5 rounded-xl text-xs text-teal-100">
+                    <i class="fa-solid fa-user-check text-emerald-400"></i>
+                    <span id="current-staff-name">เจ้าหน้าที่</span>
+                </div>
+                <div id="staff-nav-tabs" class="hidden items-center bg-teal-950/60 p-1 rounded-xl border border-teal-600/50">
+                    <button id="tab-customer" onclick="switchRole('customer')" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-teal-900 shadow-sm transition">
+                        <i class="fa-solid fa-calendar-check mr-1"></i>1. หน้าร้านลูกค้า
+                    </button>
+                    <button id="tab-kitchen" onclick="requestStaffAccess('kitchen')" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-teal-100 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-fire-burner"></i>2. ครัว & จัดส่งรายวัน
+                        <span id="kitchen-badge" class="hidden bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button id="tab-admin" onclick="requestStaffAccess('admin')" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-teal-100 hover:text-white transition">
+                        <i class="fa-solid fa-sliders mr-1"></i>3. จัดการเมนู & ระบบ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 pb-28">
+
+        <!-- =====================================================================
+             VIEW 1: PUBLIC CUSTOMER STOREFRONT & MONTHLY MEAL PLANNER
+             ===================================================================== -->
+        <section id="view-customer" class="space-y-4">
+
+            <!-- Value Proposition & Nutrition Care Banner -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-shield-heart"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Medical-Grade Nutrition</span>
+                            <span class="text-xs font-semibold text-teal-700">ควบคุมโซเดียม • ไขมันต่ำ • สะอาดปลอดภัยมาตรฐานครัวโรงพยาบาล</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-gray-600 mt-1">
+                            วางแผนสั่งอาหารสุขภาพล่วงหน้าได้ทั้งเดือน ปรับเปลี่ยนเมนูได้ทุกวัน เลือกรับเองหรือจัดส่งถึงบ้านตามระยะทาง
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openTrackOrderModal()" class="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-900 rounded-xl text-xs font-bold border border-teal-200 transition">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i> เช็กตารางจัดส่ง / แก้ไขเมนู
+                    </button>
+                    <button onclick="openPrepaidGuideModal()" class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl text-xs font-bold border border-amber-200 transition">
+                        <i class="fa-solid fa-crown text-amber-500 mr-1"></i> แพ็กเกจชำระล่วงหน้า
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 1: Monthly Schedule & Date Selector Bar -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-teal-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="font-bold text-sm sm:text-base text-gray-900">เลือกเดือนและวันที่ต้องการรับอาหาร (วางแผนได้ทั้งเดือน)</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="month" id="planner-month-input" onchange="changePlannerMonth(this.value)" class="border border-teal-300 bg-teal-50/50 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-teal-950 focus:outline-none">
+                        <button onclick="openMonthlySummaryModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            <i class="fa-solid fa-calendar-days mr-1"></i> ดูตารางทั้งเดือน (<span id="top-scheduled-days-count">0</span> วัน)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Horizontal Scrollable Days of Month -->
+                <div id="month-days-strip" class="flex items-center gap-2 overflow-x-auto pb-1.5"></div>
+
+                <!-- Active Selected Day Control Bar -->
+                <div class="bg-teal-50/70 border border-teal-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-teal-950"><i class="fa-regular fa-calendar-check text-teal-600 mr-1"></i>กำลังจัดเมนูสำหรับวันที่:</span>
+                        <span id="active-date-display" class="font-extrabold text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">-</span>
+                        <span id="active-day-items-badge" class="text-xs font-semibold text-gray-600">(ยังไม่มีเมนูในวันนี้)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button onclick="copyActiveDayToWeekdays()" class="px-2.5 py-1.5 bg-white hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-semibold transition" title="คัดลอกเมนูวันนี้ไปทุกวันจันทร์-ศุกร์ในเดือนนี้">
+                            <i class="fa-solid fa-copy mr-1"></i> คัดลอกไปทุกวันทำงาน (จ.-ศ.)
+                        </button>
+                        <button onclick="copyActiveDayToAllMonth()" class="px-2.5 py-1.5 bg-white hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-semibold transition" title="คัดลอกเมนูวันนี้ไปทุกวันในเดือนนี้">
+                            <i class="fa-solid fa-calendar-plus mr-1"></i> คัดลอกไปทั้งเดือน
+                        </button>
+                        <button onclick="clearActiveDayItems()" class="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-semibold transition">
+                            <i class="fa-solid fa-eraser mr-1"></i> ล้างเมนูวันนี้
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Category Tabs & Search -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div id="customer-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+                <div class="relative sm:w-64 shrink-0">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input type="text" id="customer-menu-search" oninput="renderCustomerView()" placeholder="ค้นหาเมนูอาหารสุขภาพ..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-teal-600">
+                </div>
+            </div>
+
+            <!-- Menu Grid -->
+            <div id="customer-menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+            <!-- Footer -->
+            <div class="pt-6 pb-4 text-center text-xs text-gray-400 space-y-1">
+                <p><strong>โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)</strong> • ควบคุมคุณภาพและมาตรฐานความปลอดภัยอาหารโดยนักกำหนดอาหาร</p>
+                <p>สอบถามข้อมูลโภชนาการหรือปรึกษาจัดคอร์สอาหารโทร <strong id="footer-call-center" class="text-gray-600">02-839-6565</strong></p>
+            </div>
+
+            <!-- Floating Monthly Plan Cart Bar -->
+            <div id="floating-cart-bar" class="hidden fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-[430px] bg-gradient-to-r from-teal-900 to-emerald-800 text-white p-3.5 rounded-2xl shadow-2xl z-30 flex items-center justify-between cursor-pointer hover:brightness-105 transition border border-emerald-400/30" onclick="openCheckoutModal()">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white text-teal-900 font-extrabold flex flex-col items-center justify-center leading-none">
+                        <span id="cart-days-badge" class="text-sm">0</span>
+                        <span class="text-[9px] font-semibold">วัน</span>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-emerald-200">แผนอาหารทั้งหมด <strong id="cart-meals-count">0</strong> รายการ</p>
+                        <p class="font-bold text-base" id="cart-total-price">฿0</p>
+                    </div>
+                </div>
+                <span class="px-4 py-2.5 bg-white text-teal-950 font-bold rounded-xl text-xs sm:text-sm shadow">
+                    สรุปยอด & ชำระเงิน <i class="fa-solid fa-arrow-right ml-1"></i>
+                </span>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 2: KITCHEN DISPLAY SYSTEM (KDS) & DAILY DELIVERY SCHEDULE
+             ===================================================================== -->
+        <section id="view-kitchen" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-bold text-lg sm:text-xl text-gray-900">ระบบครัวโภชนาการ & ตารางจัดส่งอาหารรายวัน (KDS)</h2>
+                    <p class="text-xs text-gray-500">ตรวจสอบออเดอร์ชำระล่วงหน้า ตารางส่งอาหารตามวันที่ลูกค้าเลือก และพิมพ์ใบปะหน้ากล่องอาหาร 80mm</p>
+                </div>
+                <button onclick="logoutStaffMode()" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-xs font-bold">
+                    <i class="fa-solid fa-lock mr-1"></i> ล็อกหน้าจอเจ้าหน้าที่
+                </button>
+            </div>
+
+            <!-- KDS Summary Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div onclick="setKitchenFilter('NEW')" class="cursor-pointer bg-white hover:bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200 shadow-sm transition active:scale-95">
+                    <p class="text-xs text-gray-500 flex items-center justify-between"><span>รอตรวจสอบชำระเงิน</span><i class="fa-solid fa-filter text-[10px] text-amber-500"></i></p>
+                    <p id="kds-stat-new" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
+                </div>
+                <div onclick="setKitchenFilter('ACTIVE_PLAN')" class="cursor-pointer bg-white hover:bg-teal-50/40 p-3.5 rounded-2xl border border-teal-200 shadow-sm transition active:scale-95">
+                    <p class="text-xs text-gray-500 flex items-center justify-between"><span>คอร์สรายเดือนที่กำลังส่ง</span><i class="fa-solid fa-filter text-[10px] text-teal-500"></i></p>
+                    <p id="kds-stat-prep" class="text-2xl font-extrabold text-teal-700 mt-0.5">0</p>
+                </div>
+                <div onclick="setKitchenFilter('TODAY_DELIVERY')" class="cursor-pointer bg-white hover:bg-purple-50/40 p-3.5 rounded-2xl border border-purple-200 shadow-sm transition active:scale-95">
+                    <p class="text-xs text-gray-500 flex items-center justify-between"><span>คิวจัดส่ง / รับเองวันนี้</span><i class="fa-solid fa-filter text-[10px] text-purple-500"></i></p>
+                    <p id="kds-stat-deliver" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
+                </div>
+                <div onclick="setKitchenFilter('COMPLETED')" class="cursor-pointer bg-white hover:bg-emerald-50/40 p-3.5 rounded-2xl border border-emerald-200 shadow-sm transition active:scale-95">
+                    <p class="text-xs text-gray-500 flex items-center justify-between"><span>ยอดรับชำระล่วงหน้าแล้ว</span><i class="fa-solid fa-filter text-[10px] text-emerald-500"></i></p>
+                    <p id="kds-stat-revenue" class="text-2xl font-extrabold text-emerald-700 mt-0.5">฿0</p>
+                </div>
+            </div>
+
+            <!-- KDS Filter Buttons -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button id="kfilter-ALL_ACTIVE" onclick="setKitchenFilter('ALL_ACTIVE')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm">ออเดอร์ทั้งหมดที่ใช้งาน</button>
+                <button id="kfilter-TODAY_DELIVERY" onclick="setKitchenFilter('TODAY_DELIVERY')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">คิวผลิต & ส่งวันนี้</button>
+                <button id="kfilter-NEW" onclick="setKitchenFilter('NEW')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">รอยืนยันยอดโอน</button>
+                <button id="kfilter-ACTIVE_PLAN" onclick="setKitchenFilter('ACTIVE_PLAN')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ยืนยันแล้ว (กำลังจัดส่งตามรอบ)</button>
+                <button id="kfilter-COMPLETED" onclick="setKitchenFilter('COMPLETED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ส่งครบทุกวันแล้ว</button>
+                <button id="kfilter-CANCELLED" onclick="setKitchenFilter('CANCELLED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-500 border">บิลที่ยกเลิก</button>
+            </div>
+
+            <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- =====================================================================
+             VIEW 3: ADMIN & NUTRITION CARE MANAGEMENT PANEL
+             ===================================================================== -->
+        <section id="view-admin" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-bold text-lg sm:text-xl text-gray-900">จัดการโครงการอาหารเพื่อการดูแลโภชนาการ (CC)</h2>
+                    <p class="text-xs text-gray-500">ปรับแก้รายการเมนูอาหารทั้ง 92 รายการ ตั้งค่าโซนค่าจัดส่งตามระยะทาง แพ็กเกจชำระล่วงหน้า และดูรายงานผู้บริหาร</p>
+                </div>
+                <button onclick="logoutStaffMode()" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-xs font-bold">
+                    <i class="fa-solid fa-lock mr-1"></i> ล็อกหน้าจอเจ้าหน้าที่
+                </button>
+            </div>
+
+            <!-- Admin Sub-Tabs -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button id="adm-tab-menu" onclick="switchAdminTab('menu')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white">1. จัดการรายการอาหาร (เพิ่ม/ลด/แก้ไข)</button>
+                <button id="adm-tab-delivery" onclick="switchAdminTab('delivery')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">2. ตั้งค่าจุดรับเอง & ค่าส่งตามระยะทาง</button>
+                <button id="adm-tab-reports" onclick="switchAdminTab('reports')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">3. สรุปยอดขาย & ส่งออก Excel</button>
+                <button id="adm-tab-users" onclick="switchAdminTab('users')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">4. เจ้าหน้าที่ & ประวัติการทำงาน</button>
+                <button id="adm-tab-settings" onclick="switchAdminTab('settings')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">5. ตั้งค่าโครงการ & ระบบชำระล่วงหน้า</button>
+                <button id="adm-tab-executive" onclick="switchAdminTab('executive')" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-indigo-800 border border-indigo-200"><i class="fa-solid fa-chart-pie mr-1"></i>6. รายงานผู้บริหาร</button>
+            </div>
+
+            <!-- Admin Section 1: Menu Management -->
+            <div id="adm-sec-menu" class="adm-section space-y-4">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
+                    <h3 id="menu-form-title" class="font-bold text-base text-gray-900"><i class="fa-solid fa-plus-circle text-teal-600 mr-1"></i> เพิ่มเมนูอาหารใหม่ / ปรับแต่งข้อมูลโภชนาการ</h3>
+                    <input type="hidden" id="edit-menu-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                        <input type="text" id="new-menu-name" placeholder="ชื่อเมนูอาหาร *" class="sm:col-span-2 border rounded-xl px-3 py-2">
+                        <select id="new-menu-cat" class="border rounded-xl px-3 py-2 bg-white">
+                            <option value="อาหารจานเดียว">อาหารจานเดียว</option>
+                            <option value="เมนูกับข้าว">เมนูกับข้าว</option>
+                            <option value="โจ๊ก/ข้าวต้ม">โจ๊ก/ข้าวต้ม</option>
+                            <option value="อาหารว่าง / ขนมหวาน">อาหารว่าง / ขนมหวาน</option>
+                            <option value="เครื่องดื่ม">เครื่องดื่ม</option>
+                        </select>
+                        <input type="number" id="new-menu-price" placeholder="ราคา (บาท) *" class="border rounded-xl px-3 py-2">
+                        <input type="text" id="new-menu-tag" placeholder="ป้ายกำกับ (เช่น โปรตีนสูง, ไขมันต่ำ)" class="border rounded-xl px-3 py-2">
+                        <input type="number" id="new-menu-kcal" placeholder="พลังงาน (kcal เช่น 420)" class="border rounded-xl px-3 py-2">
+                        <input type="text" id="new-menu-desc" placeholder="คำอธิบายเมนู / จุดเด่นทางโภชนาการ" class="sm:col-span-2 border rounded-xl px-3 py-2">
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-gray-50 p-3 rounded-xl border">
+                        <img id="menu-image-preview" src="https://placehold.co/120x120/e2e8f0/475569?text=Food" class="w-16 h-16 rounded-xl object-cover border bg-white shrink-0">
+                        <div class="flex-1 space-y-1.5 w-full">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="cursor-pointer px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-lg text-xs font-bold">
+                                    <i class="fa-solid fa-camera mr-1"></i> อัปโหลดรูปภาพอาหาร
+                                    <input type="file" id="new-menu-file" accept="image/*" onchange="handleMenuImageUpload(event)" class="hidden">
+                                </label>
+                                <span class="text-xs text-gray-400">หรือ</span>
+                                <input type="url" id="new-menu-image" oninput="previewMenuImageUrl(this.value)" placeholder="วางลิงก์ URL รูปภาพอาหาร" class="flex-1 min-w-[200px] border bg-white rounded-lg px-2.5 py-1.5 text-xs">
+                            </div>
+                            <p id="menu-image-status" class="text-[11px] text-gray-500">รองรับไฟล์รูปจากมือถือ/คอมฯ (ระบบย่อขนาดให้อัตโนมัติ)</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="save-menu-btn" onclick="saveMenuItem()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1"></i> บันทึกเพิ่มเมนู
+                        </button>
+                        <button id="cancel-edit-menu-btn" onclick="cancelEditMenu()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
+                            ยกเลิกการแก้ไข
+                        </button>
+                        <button onclick="importStandard92Menu()" class="ml-auto bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm transition">
+                            <i class="fa-solid fa-cloud-arrow-down mr-1"></i> คืนค่ารายการอาหารมาตรฐาน (92 เมนู)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Bar for Menu Items -->
+                <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        <input type="text" id="admin-menu-search" oninput="renderAdminView()" placeholder="ค้นหาเมนูอาหาร (ชื่อเมนู, หมวดหมู่, ป้ายกำกับ)..." class="w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:border-teal-600">
+                    </div>
+                    <span id="admin-menu-count" class="text-xs font-semibold text-gray-500 px-2">ทั้งหมด 92 รายการ</span>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b text-xs text-gray-600 uppercase">
+                            <tr>
+                                <th class="p-3.5">เมนูอาหาร</th>
+                                <th class="p-3.5">หมวดหมู่</th>
+                                <th class="p-3.5">โภชนาการ / ป้ายกำกับ</th>
+                                <th class="p-3.5">ราคา</th>
+                                <th class="p-3.5">สถานะ</th>
+                                <th class="p-3.5 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-menu-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Section 2: Pickup & Distance-Based Delivery Zones -->
+            <div id="adm-sec-delivery" class="adm-section hidden space-y-4">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
+                    <h3 class="font-bold text-base text-gray-900"><i class="fa-solid fa-truck-fast text-teal-600 mr-1"></i> เพิ่มโซนจัดส่งตามระยะทาง / จุดบริการ</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                        <input type="text" id="new-zone-name" placeholder="ชื่อโซนระยะทาง (เช่น ระยะไม่เกิน 5 กม.) *" class="sm:col-span-2 border rounded-xl px-3 py-2">
+                        <input type="number" id="new-zone-fee" placeholder="ค่าบริการจัดส่งต่อวัน (บาท) *" class="border rounded-xl px-3 py-2">
+                        <button onclick="addDeliveryZone()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl px-4 py-2">
+                            <i class="fa-solid fa-plus mr-1"></i> เพิ่มโซนจัดส่ง
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500">* หมายเหตุ: ค่าจัดส่งจะคิดเฉพาะวันที่มีรายการอาหารในตารางจัดส่งของลูกค้า (หากมารับเองหรือเรียกไรเดอร์มารับเอง ค่าจัดส่งจะเป็น 0 บาท)</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 border-b text-xs text-gray-600 uppercase">
+                            <tr>
+                                <th class="p-3.5">โซนระยะทาง / รูปแบบ</th>
+                                <th class="p-3.5">ค่าบริการจัดส่งต่อวัน</th>
+                                <th class="p-3.5 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-zones-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Section 3: Reports & Export -->
+            <div id="adm-sec-reports" class="adm-section hidden space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                        <p class="text-xs text-gray-500">ยอดชำระแบบเหมาจ่ายรายเดือน (Prepaid Monthly)</p>
+                        <p id="rep-monthly-total" class="text-2xl font-extrabold text-emerald-700 mt-1">฿0</p>
+                        <p id="rep-monthly-count" class="text-xs text-gray-400 mt-0.5">0 คอร์ส</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                        <p class="text-xs text-gray-500">ยอดชำระตามจำนวนมื้อ / เครดิต / คูปอง</p>
+                        <p id="rep-permeal-total" class="text-2xl font-extrabold text-blue-700 mt-1">฿0</p>
+                        <p id="rep-permeal-count" class="text-xs text-gray-400 mt-0.5">0 รายการ</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500">ยอดขายรวมสุทธิโครงการ CC</p>
+                            <p id="rep-grand-total" class="text-2xl font-extrabold text-teal-900 mt-1">฿0</p>
+                            <p id="rep-grand-count" class="text-xs text-gray-400 mt-0.5">0 รายการ</p>
+                        </div>
+                        <button onclick="exportOrdersCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow">
+                            <i class="fa-solid fa-file-excel mr-1"></i> ส่งออก Excel (CSV)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-gray-50 border-b text-xs text-gray-600 uppercase">
+                            <tr>
+                                <th class="p-3">เลขบิล / วันที่สั่ง</th>
+                                <th class="p-3">ลูกค้า / การรับอาหาร</th>
+                                <th class="p-3">จำนวนวัน & มื้ออาหาร</th>
+                                <th class="p-3">แพ็กเกจชำระเงิน</th>
+                                <th class="p-3">ยอดสุทธิ</th>
+                                <th class="p-3">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-orders-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Section 4: Staff Users & Audit Logs -->
+            <div id="adm-sec-users" class="adm-section hidden space-y-5">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
+                    <h3 id="user-form-title" class="font-bold text-base text-gray-900"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i> เพิ่มเจ้าหน้าที่โครงการ (นักกำหนดอาหาร / ครัว / จัดส่ง)</h3>
+                    <input type="hidden" id="edit-user-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                        <input type="text" id="new-user-name" placeholder="ชื่อ-นามสกุล *" class="border rounded-xl px-3 py-2">
+                        <input type="text" id="new-user-username" placeholder="Username *" class="border rounded-xl px-3 py-2 font-mono">
+                        <input type="text" id="new-user-pin" maxlength="8" inputmode="numeric" placeholder="รหัส PIN (4-8 หลัก) *" class="border rounded-xl px-3 py-2 font-mono">
+                        <select id="new-user-role" class="border rounded-xl px-3 py-2 bg-white">
+                            <option value="KITCHEN">เจ้าหน้าที่ครัว & จัดส่ง</option>
+                            <option value="ADMIN">ผู้ดูแลโครงการ (Admin)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="save-user-btn" onclick="saveStaffUser()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1"></i> สร้างบัญชีเจ้าหน้าที่
+                        </button>
+                        <button id="cancel-edit-user-btn" onclick="cancelEditStaffUser()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
+                            ยกเลิก
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-gray-50 border-b text-xs text-gray-600 uppercase">
+                            <tr>
+                                <th class="p-3">ชื่อเจ้าหน้าที่</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3">สิทธิ์การใช้งาน</th>
+                                <th class="p-3 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+
+                <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+                    <div class="p-3.5 border-b bg-gray-50 flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-gray-800"><i class="fa-solid fa-clock-rotate-left text-teal-600 mr-1"></i> ประวัติการทำงานของเจ้าหน้าที่ (Audit Log)</h4>
+                    </div>
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-gray-50 border-b text-xs text-gray-600 uppercase">
+                            <tr>
+                                <th class="p-3">วัน - เวลา</th>
+                                <th class="p-3">ผู้ปฏิบัติงาน</th>
+                                <th class="p-3">กิจกรรม</th>
+                                <th class="p-3">รายละเอียด</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-logs-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Admin Section 5: Project Settings & Prepaid Plans -->
+            <div id="adm-sec-settings" class="adm-section hidden bg-white p-5 rounded-2xl border shadow-sm space-y-4">
+                <h3 class="font-bold text-base text-gray-900">ตั้งค่าโครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC) & ส่วนลดชำระล่วงหน้า</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">ชื่อโครงการ / หน่วยงาน</label>
+                        <input type="text" id="set-org-name" class="w-full border rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">เบอร์ติดต่อฝ่ายโภชนาการ</label>
+                        <input type="text" id="set-call-center" class="w-full border rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">จุดรับอาหารด้วยตนเอง (Pickup Location)</label>
+                        <input type="text" id="set-pickup-location" class="w-full border rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">เลข PromptPay รับชำระล่วงหน้า (10 หรือ 13 หลัก)</label>
+                        <input type="text" id="set-promptpay-id" class="w-full border rounded-xl px-3 py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">ส่วนลดเมื่อชำระเหมาจ่ายรายเดือน (20 วันขึ้นไป) (%)</label>
+                        <input type="number" id="set-monthly-discount" min="0" max="50" class="w-full border rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">ส่วนลดเมื่อชำระล่วงหน้ารายสัปดาห์ (5-19 วัน) (%)</label>
+                        <input type="number" id="set-weekly-discount" min="0" max="50" class="w-full border rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">รหัส PIN แอดมินหลักสำรอง (สูงสุด 8 หลัก)</label>
+                        <input type="password" id="set-staff-pin" maxlength="8" placeholder="ใส่รหัสใหม่หากต้องการเปลี่ยน" class="w-full border rounded-xl px-3 py-2 font-mono tracking-widest">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Firebase Realtime Database URL (ซิงค์ข้ามเครื่อง)</label>
+                        <input type="url" id="set-firebase-url" placeholder="https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t flex flex-wrap gap-3">
+                    <button onclick="saveSettings()" class="px-6 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-sm shadow-sm">
+                        <i class="fa-solid fa-save mr-1"></i> บันทึกการตั้งค่าทั้งหมด
+                    </button>
+                    <button onclick="exportFullDatabaseBackup()" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold rounded-xl text-sm">
+                        <i class="fa-solid fa-download mr-1"></i> ดาวน์โหลดไฟล์สำรอง (.JSON)
+                    </button>
+                    <button onclick="resetDemoData()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm">
+                        รีเซ็ตข้อมูลเริ่มต้น
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Section 6: Executive Analytics Dashboard -->
+            <div id="adm-sec-executive" class="adm-section hidden space-y-5">
+                <div class="bg-gradient-to-r from-teal-900 to-emerald-800 text-white p-5 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full text-emerald-200">CC Nutrition Executive Report</span>
+                        <h3 class="font-bold text-lg sm:text-xl mt-1">สรุปผลการดำเนินงานโครงการบริการอาหารเพื่อการดูแลโภชนาการ</h3>
+                        <p class="text-xs text-teal-100">วิเคราะห์รายได้ล่วงหน้า เมนูสุขภาพยอดนิยม สัดส่วนการรับเอง vs จัดส่ง และรูปแบบการชำระเงิน</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                        <p class="text-xs text-gray-500">รายได้ชำระล่วงหน้าสุทธิ</p>
+                        <p id="exec-kpi-revenue" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">฿0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm">
+                        <p class="text-xs text-gray-500">จำนวนคอร์ส/ออเดอร์</p>
+                        <p id="exec-kpi-orders" class="text-2xl sm:text-3xl font-extrabold text-teal-900 mt-1">0 รายการ</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-blue-200 shadow-sm">
+                        <p class="text-xs text-gray-500">จำนวนกล่องอาหารรวม</p>
+                        <p id="exec-kpi-meals" class="text-2xl sm:text-3xl font-extrabold text-blue-800 mt-1">0 กล่อง</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+                        <p class="text-xs text-gray-500">สัดส่วนจัดส่งถึงบ้าน</p>
+                        <p id="exec-kpi-delivery-pct" class="text-2xl sm:text-3xl font-extrabold text-purple-800 mt-1">0%</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+                        <h4 class="font-bold text-base text-gray-900"><i class="fa-solid fa-trophy text-amber-500 mr-1.5"></i>10 อันดับเมนูสุขภาพยอดนิยม</h4>
+                        <div id="exec-top-menu-list" class="space-y-2.5"></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+                        <h4 class="font-bold text-base text-gray-900"><i class="fa-solid fa-wallet text-teal-600 mr-1.5"></i>สัดส่วนรูปแบบการชำระเงินล่วงหน้า</h4>
+                        <div id="exec-payment-breakdown" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         MODALS & POPUPS
+         ===================================================================== -->
+
+    <!-- 1. Monthly Schedule Overview & Edit Modal -->
+    <div id="modal-monthly-summary" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-900"><i class="fa-solid fa-calendar-days text-teal-600 mr-1.5"></i>ตารางเมนูอาหารรายเดือนของคุณ</h3>
+                    <p class="text-xs text-gray-500">ตรวจสอบ เพิ่ม-ลด หรือปรับแก้เมนูของแต่ละวันได้ทันที</p>
+                </div>
+                <button onclick="closeMonthlySummaryModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="monthly-summary-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+
+            <div class="border-t pt-3 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-gray-500">รวมค่าอาหารทั้งเดือน (ยังไม่รวมส่วนลดแพ็กเกจ)</p>
+                    <p id="monthly-modal-subtotal" class="text-xl font-extrabold text-teal-900">฿0</p>
+                </div>
+                <button onclick="closeMonthlySummaryModal(); openCheckoutModal();" class="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-sm shadow">
+                    ไปหน้าเลือกจัดส่ง & ชำระเงิน <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Checkout, Delivery Distance & Prepaid Payment Modal -->
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-900">ยืนยันแผนอาหาร การจัดส่ง และชำระเงินล่วงหน้า</h3>
+                    <p class="text-xs text-gray-500">โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)</p>
+                </div>
+                <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Customer Contact & Nutrition Goal -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">ชื่อ-นามสกุล ผู้รับบริการ *</label>
+                    <input type="text" id="chk-customer-name" placeholder="ระบุชื่อ-นามสกุล" class="w-full border rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">เบอร์มือถือติดต่อ (ใช้เช็กตารางจัดส่ง) *</label>
+                    <input type="tel" id="chk-customer-phone" placeholder="08X-XXX-XXXX" class="w-full border rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">เป้าหมายดูแลสุขภาพ / โภชนาการ</label>
+                    <select id="chk-nutrition-goal" class="w-full border rounded-xl px-3 py-2 bg-white">
+                        <option value="ดูแลสุขภาพทั่วไป / ควบคุมน้ำหนัก">ดูแลสุขภาพทั่วไป / ควบคุมน้ำหนัก</option>
+                        <option value="ควบคุมระดับน้ำตาล (เบาหวาน)">ควบคุมระดับน้ำตาล (เบาหวาน)</option>
+                        <option value="ควบคุมโซเดียม / ความดันโลหิต">ควบคุมโซเดียม / ความดันโลหิต</option>
+                        <option value="เสริมโปรตีน / ฟื้นฟูร่างกาย">เสริมโปรตีน / ฟื้นฟูร่างกาย</option>
+                        <option value="อาหารอ่อน / ย่อยง่ายสำหรับผู้สูงอายุ">อาหารอ่อน / ย่อยง่ายสำหรับผู้สูงอายุ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">ข้อมูลแพ้อาหาร / ข้อจำกัดเพิ่มเติม</label>
+                    <input type="text" id="chk-allergy-note" placeholder="เช่น แพ้กุ้ง, ไม่ใส่ผงชูรส, แยกน้ำจิ้ม" class="w-full border rounded-xl px-3 py-2">
+                </div>
+            </div>
+
+            <!-- Delivery Method Selection -->
+            <div class="border-t pt-3 space-y-2.5 text-sm">
+                <label class="block text-xs font-bold text-gray-800"><i class="fa-solid fa-truck text-teal-600 mr-1"></i>1. เลือกรูปแบบการรับอาหาร / จัดส่ง *</label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <label class="flex items-start gap-2 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/40 transition" id="lbl-deliv-PICKUP">
+                        <input type="radio" name="delivery-method" value="PICKUP" checked onchange="onDeliveryMethodChange()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900 text-xs sm:text-sm">มารับเองที่โรงพยาบาล</p>
+                            <p class="text-[11px] text-emerald-700 font-semibold">ฟรีค่าจัดส่ง (฿0)</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/40 transition" id="lbl-deliv-SELF_RIDER">
+                        <input type="radio" name="delivery-method" value="SELF_RIDER" onchange="onDeliveryMethodChange()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900 text-xs sm:text-sm">เรียกไรเดอร์มารับเอง</p>
+                            <p class="text-[11px] text-emerald-700 font-semibold">ฟรีค่าจัดส่ง (฿0)</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/40 transition" id="lbl-deliv-DELIVERY">
+                        <input type="radio" name="delivery-method" value="DELIVERY" onchange="onDeliveryMethodChange()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900 text-xs sm:text-sm">ให้โรงพยาบาลจัดส่ง</p>
+                            <p class="text-[11px] text-amber-700 font-semibold">คิดค่าส่งตามระยะทาง</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Pickup Details -->
+                <div id="box-pickup-info" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+                    <p><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i> <strong>จุดรับอาหาร:</strong> <span id="chk-pickup-location-text">จุดบริการอาหารโครงการ CC ชั้น 1 อาคารโภชนาการ</span></p>
+                    <p class="mt-1 text-emerald-800">สามารถมารับด้วยตนเอง หรือกดเรียก Grab / LINE MAN / Lalamove มารับตามรอบเวลาที่แจ้งได้</p>
+                </div>
+
+                <!-- Distance Delivery Details -->
+                <div id="box-delivery-address" class="hidden bg-amber-50/60 border border-amber-200 rounded-xl p-3 space-y-2.5 text-xs">
+                    <div>
+                        <label class="block font-bold text-gray-800 mb-1">เลือกโซนระยะทางจัดส่ง (คิดค่าบริการตามจำนวนวันที่จัดส่ง) *</label>
+                        <select id="chk-delivery-zone" onchange="recalculateCheckoutTotals()" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-800 mb-1">ที่อยู่จัดส่งโดยละเอียด / จุดสังเกต *</label>
+                        <textarea id="chk-delivery-address-text" rows="2" placeholder="บ้านเลขที่ ซอย ถนน หมู่บ้าน/คอนโด แขวง/ตำบล เขต/อำเภอ" class="w-full bg-white border rounded-xl px-3 py-2 text-sm"></textarea>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">รอบเวลาจัดส่ง / รับอาหารที่ต้องการ</label>
+                        <select id="chk-delivery-slot" class="w-full border rounded-xl px-3 py-2 bg-white text-xs sm:text-sm">
+                            <option value="รอบเช้า (07:30 - 08:30 น.)">รอบเช้า (07:30 - 08:30 น.)</option>
+                            <option value="รอบกลางวัน (11:00 - 12:00 น.)" selected>รอบกลางวัน (11:00 - 12:00 น.)</option>
+                            <option value="รอบเย็น (16:30 - 17:30 น.)">รอบเย็น (16:30 - 17:30 น.)</option>
+                            <option value="ส่งรวมมื้อกลางวัน+เย็น (11:00 น.)">ส่งรวมมื้อกลางวัน+เย็น (11:00 น.)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">หมายเหตุเพิ่มเติมถึงห้องครัว</label>
+                        <input type="text" id="chk-order-note" placeholder="เช่น แยกข้าวกับกับข้าว, รับช้อนส้อม" class="w-full border rounded-xl px-3 py-2 text-xs sm:text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prepaid Payment Options -->
+            <div class="border-t pt-3 space-y-2.5 text-sm">
+                <label class="block text-xs font-bold text-gray-800"><i class="fa-solid fa-credit-card text-teal-600 mr-1"></i>2. เลือกรูปแบบการชำระเงินล่วงหน้า *</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <label class="flex items-start gap-2.5 p-3 border-2 border-teal-600 bg-teal-50/40 rounded-xl cursor-pointer">
+                        <input type="radio" name="prepaid-plan" value="MONTHLY_PREPAID" checked onchange="recalculateCheckoutTotals()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-teal-950 text-sm">ชำระล่วงหน้าเหมาจ่ายรายเดือน</p>
+                            <p class="text-emerald-700 font-semibold">ลดทันที <span id="lbl-monthly-disc">10</span>% เมื่อสั่ง 20 วันขึ้นไป</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                        <input type="radio" name="prepaid-plan" value="WEEKLY_PREPAID" onchange="recalculateCheckoutTotals()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900 text-sm">ชำระล่วงหน้ารายสัปดาห์</p>
+                            <p class="text-teal-700 font-semibold">ลดทันที <span id="lbl-weekly-disc">5</span>% เมื่อสั่ง 5-19 วัน</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                        <input type="radio" name="prepaid-plan" value="PER_MEAL_PREPAID" onchange="recalculateCheckoutTotals()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900 text-sm">ชำระล่วงหน้าตามจำนวนมื้อจริง</p>
+                            <p class="text-gray-500">เลือกสั่งกี่วันหรือกี่มื้อก็ได้ตามต้องการ</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                        <input type="radio" name="prepaid-plan" value="WALLET_PASS" onchange="recalculateCheckoutTotals()" class="mt-1 text-teal-600">
+                        <div>
+                            <p class="font-bold text-indigo-900 text-sm">ตัดเครดิตกระเป๋าโภชนาการ / คูปอง</p>
+                            <p class="text-indigo-600">สำหรับสมาชิก CC Wallet หรือสวัสดิการองค์กร</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Financial Summary Breakdown -->
+            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-1.5 text-xs sm:text-sm">
+                <div class="flex justify-between text-gray-600">
+                    <span>ค่าอาหารรวม (<span id="chk-sum-days">0</span> วัน / <span id="chk-sum-meals">0</span> รายการ)</span>
+                    <span id="chk-sum-food">฿0</span>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-medium">
+                    <span>ส่วนลดแพ็กเกจชำระล่วงหน้า</span>
+                    <span id="chk-sum-discount">-฿0</span>
+                </div>
+                <div class="flex justify-between text-gray-600">
+                    <span>ค่าบริการจัดส่งตามระยะทาง (<span id="chk-sum-deliv-days">0</span> วัน)</span>
+                    <span id="chk-sum-delivery">฿0</span>
+                </div>
+                <div class="border-t pt-2 mt-2 flex justify-between items-center">
+                    <span class="font-bold text-base text-gray-900">ยอดชำระล่วงหน้าสุทธิ</span>
+                    <span id="chk-sum-grand" class="text-2xl font-extrabold text-teal-800">฿0</span>
+                </div>
+            </div>
+
+            <button onclick="submitMonthlyOrder()" class="w-full py-3.5 bg-gradient-to-r from-teal-700 to-emerald-700 hover:brightness-105 text-white font-bold rounded-2xl shadow-lg text-base">
+                <i class="fa-solid fa-qrcode mr-1.5"></i> ยืนยันแผนอาหาร & เปิด QR ชำระล่วงหน้า
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. PromptPay QR Payment Modal -->
+    <div id="modal-payment-qr" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold bg-teal-100 text-teal-800 px-3 py-1 rounded-full">ชำระเงินล่วงหน้า (Prepaid)</span>
+                <button onclick="closePaymentQRModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-gray-900">สแกน QR PromptPay ชำระค่าอาหาร</h3>
+                <p class="text-xs text-gray-500">โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)</p>
+            </div>
+            <div class="bg-teal-50/70 p-4 rounded-2xl border border-teal-200 flex flex-col items-center">
+                <div id="customer-promptpay-qr" class="bg-white p-3 rounded-xl shadow-sm"></div>
+                <p class="mt-3 text-xs text-gray-500">ยอดชำระสุทธิ (ล็อกยอดอัตโนมัติ)</p>
+                <p id="pqr-amount" class="text-2xl font-extrabold text-teal-900">฿0.00</p>
+                <p class="text-[11px] text-gray-500 mt-1">รหัสคอร์สอาหาร: <span id="pqr-order-id" class="font-mono font-bold text-gray-800"></span></p>
+            </div>
+            <p class="text-[11px] text-gray-500 leading-relaxed">
+                เมื่อชำระเงินแล้ว เจ้าหน้าที่โภชนาการจะยืนยันยอดและเริ่มจัดส่งอาหารตามปฏิทินวันที่ท่านเลือกทันที
+            </p>
+            <button onclick="closePaymentQRModal(); openTrackOrderModal();" class="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-2xl shadow">
+                <i class="fa-solid fa-check-circle mr-1"></i> แจ้งชำระเงินเรียบร้อย / ดูตารางจัดส่ง
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Track & Modify Scheduled Orders Modal (Customer Self-Service) -->
+    <div id="modal-track-orders" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[88vh] flex flex-col space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-900"><i class="fa-solid fa-calendar-check text-teal-600 mr-1.5"></i>ตารางจัดส่งอาหารของฉัน & ปรับเปลี่ยนเมนู</h3>
+                    <p class="text-xs text-gray-500">ค้นหาด้วยเบอร์โทรศัพท์เพื่อดูวันจัดส่ง หรือปรับเปลี่ยนเมนูอาหารล่วงหน้า</p>
+                </div>
+                <button onclick="document.getElementById('modal-track-orders').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="flex gap-2">
+                <input type="tel" id="track-phone-input" placeholder="กรอกเบอร์มือถือที่ใช้สั่งอาหาร..." class="flex-1 border rounded-xl px-3.5 py-2 text-sm">
+                <button onclick="renderTrackedOrders()" class="px-4 py-2 bg-teal-700 text-white font-bold rounded-xl text-sm">ค้นหา</button>
+            </div>
+
+            <div id="tracked-orders-container" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- 5. Prepaid Packages & Nutrition Care Recommendation Modal -->
+    <div id="modal-prepaid-guide" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="font-bold text-lg text-teal-950"><i class="fa-solid fa-crown text-amber-500 mr-1.5"></i>รูปแบบการชำระล่วงหน้า & สิทธิประโยชน์ (CC)</h3>
+                <button onclick="document.getElementById('modal-prepaid-guide').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-gray-700">
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <p class="font-bold text-emerald-950 text-sm">1. แพ็กเกจเหมาจ่ายรายเดือน (Monthly Nutrition Course)</p>
+                    <p class="mt-1">สั่งอาหารล่วงหน้าตั้งแต่ 20 วันขึ้นไป รับส่วนลดค่าอาหารทันที <strong>10%</strong> พร้อมบริการปรึกษานักกำหนดอาหารฟรี 1 ครั้ง</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200">
+                    <p class="font-bold text-teal-950 text-sm">2. แพ็กเกจรายสัปดาห์ (Weekly Flex Plan)</p>
+                    <p class="mt-1">เลือกวันรับอาหาร 5-19 วันต่อเดือน รับส่วนลดค่าอาหาร <strong>5%</strong> สามารถเลื่อนวันจัดส่งล่วงหน้าได้ 24 ชั่วโมง</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
+                    <p class="font-bold text-blue-950 text-sm">3. ชำระล่วงหน้าตามจำนวนมื้อจริง (Pay-Per-Meal Prepaid)</p>
+                    <p class="mt-1">ไม่มีขั้นต่ำ เลือกเฉพาะวันที่ต้องการทานในปฏิทิน และชำระเงินล่วงหน้าตามยอดจริง</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+                    <p class="font-bold text-indigo-950 text-sm">4. กระเป๋าเครดิตโภชนาการ (CC Nutrition Wallet / Corporate Pass)</p>
+                    <p class="mt-1">เติมเงินเครดิตล่วงหน้า (เช่น เติม 3,000 บาท รับโบนัสเพิ่ม 300 บาท) หรือคูปองสำหรับบุคลากรและบริษัทคู่สัญญา</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('modal-prepaid-guide').classList.add('hidden')" class="w-full py-2.5 bg-teal-700 text-white font-bold rounded-xl text-sm">เข้าใจแล้ว เริ่มจัดเมนูรายเดือน</button>
+        </div>
+    </div>
+
+    <!-- 6. Staff PIN Authentication Modal -->
+    <div id="modal-staff-pin" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-gray-900">เข้าสู่ระบบเจ้าหน้าที่โครงการ CC</h3>
+                <p class="text-xs text-gray-500 mt-1">เลือกบัญชีและกรอกรหัส PIN (ค่าเริ่มต้น: 1234)</p>
+            </div>
+            <div class="text-left space-y-2">
+                <select id="staff-user-select" class="w-full border-2 border-teal-100 rounded-xl px-3 py-2 text-sm font-semibold bg-white outline-none"></select>
+                <input type="password" id="staff-pin-input" maxlength="8" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl font-mono tracking-[0.35em] border-2 border-teal-200 focus:border-teal-600 rounded-2xl py-2 outline-none" onkeydown="if(event.key==='Enter') verifyStaffPin()">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="document.getElementById('modal-staff-pin').classList.add('hidden')" class="py-2.5 bg-gray-100 text-gray-700 font-semibold rounded-xl text-sm">ยกเลิก</button>
+                <button onclick="verifyStaffPin()" class="py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-sm">เข้าสู่ระบบ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="thermal-print-area" class="hidden"></div>
+
+    <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 text-sm font-medium flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span id="toast-message">แจ้งเตือน</span>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT APPLICATION LOGIC
+         ===================================================================== -->
+    <script>
+        const DEFAULT_SETTINGS = {
+            orgName: 'โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)',
+            callCenter: '02-839-6565',
+            pickupLocation: 'จุดรับอาหารโครงการโภชนาการ (CC) ชั้น 1 อาคารโภชนาการโรงพยาบาล',
+            promptpayId: '0994000158378',
+            monthlyDiscountPct: 10,
+            weeklyDiscountPct: 5,
+            staffPin: '1234',
+            firebaseDbUrl: ''
+        };
+
+        const DEFAULT_DELIVERY_ZONES = [
+            { id: 'Z1', name: 'โซน 1: ระยะทางไม่เกิน 5 กม. รอบโรงพยาบาล', fee: 30 },
+            { id: 'Z2', name: 'โซน 2: ระยะทาง 5.1 - 10 กม.', fee: 50 },
+            { id: 'Z3', name: 'โซน 3: ระยะทาง 10.1 - 15 กม.', fee: 80 },
+            { id: 'Z4', name: 'โซน 4: ระยะทาง 15.1 - 25 กม. (รถควบคุมอุณหภูมิ)', fee: 120 }
+        ];
+
+        const DEFAULT_USERS = [
+            { id: 'U01', name: 'หัวหน้าโครงการโภชนาการ (Admin)', username: 'admin', pin: '1234', role: 'ADMIN' },
+            { id: 'U02', name: 'นักกำหนดอาหาร / ครัว CC', username: 'kitchen1', pin: '1111', role: 'KITCHEN' }
+        ];
+
+        const IMG_GARLIC_PORK = 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400&q=80';
+        const IMG_BASIL = 'https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?auto=format&fit=crop&w=400&q=80';
+        const IMG_FRIED_RICE = 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=400&q=80';
+        const IMG_GRILL_CHICKEN = 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=400&q=80';
+        const IMG_FISH = 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=400&q=80';
+        const IMG_SHRIMP = 'https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=400&q=80';
+        const IMG_VEG_STIR = 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80';
+        const IMG_SOUP = 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=400&q=80';
+        const IMG_TOMYUM = 'https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=400&q=80';
+        const IMG_PORRIDGE = 'https://images.unsplash.com/photo-1511910849309-0dffb8785146?auto=format&fit=crop&w=400&q=80';
+        const IMG_SALAD_ROLL = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
+        const IMG_DESSERT = 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80';
+        const IMG_DRINK = 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80';
+
+        // Complete 92 Menu Items from Hospital Menu Sheet
+        const RAW_MENU_ITEMS = [
+            // หมวด 1: อาหารจานเดียว (29 รายการ)
+            ['ข้าว+หมูกระเทียม', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'ปรุงสด • คุมโซเดียม', 460],
+            ['ข้าว+ไก่กระเทียม', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'โปรตีนดี • ไขมันต่ำ', 430],
+            ['ข้าว+กุ้งกระเทียม', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'ซีฟู้ด • ปรุงสด', 410],
+            ['ข้าว+ปลากะพงกระเทียม', 'อาหารจานเดียว', 110, IMG_FISH, 'โอเมก้า 3 • ย่อยง่าย', 420],
+            ['ข้าว+กะเพราหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'เมนูยอดนิยม', 480],
+            ['ข้าว+กะเพราไก่', 'อาหารจานเดียว', 100, IMG_BASIL, 'โปรตีนสูง • ปรุงสด', 440],
+            ['ข้าว+กะเพรากุ้ง', 'อาหารจานเดียว', 110, IMG_BASIL, 'ซีฟู้ด • ไขมันต่ำ', 420],
+            ['ข้าวผัดหมู', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • น้ำมันรำข้าว', 490],
+            ['ข้าวผัดไก่', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • น้ำมันรำข้าว', 460],
+            ['ข้าวผัดกุ้ง', 'อาหารจานเดียว', 110, IMG_FRIED_RICE, 'ไม่เผ็ด • ซีฟู้ด', 450],
+            ['ข้าว+อกไก่ย่าง', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'คลีน • โปรตีนสูง', 390],
+            ['ข้าว+ไก่เต๋าเทอริยากิ', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'รสกลมกล่อม • ไม่เผ็ด', 430],
+            ['ข้าว+หมูสับคั่วพริกเกลือ', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'ปรุงสดใหม่', 470],
+            ['ข้าว+กุ้งคั่วพริกเกลือ', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'ซีฟู้ด • ปรุงสด', 410],
+            ['ข้าว+ไก่ผัดผงกะหรี่', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'หอมเครื่องเทศ • ไม่เผ็ด', 470],
+            ['ข้าว+กุ้งผัดผงกะหรี่', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'หอมเครื่องเทศ • ซีฟู้ด', 450],
+            ['ข้าว+ไข่เจียวหมูสับ', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • ทานง่าย', 510],
+            ['ข้าว+ไก่สับผัดขิง', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'สมุนไพรขิง • เพื่อสุขภาพ', 420],
+            ['ข้าว+ผัดเผ็ดปเมจินหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'รสจัดจ้าน', 460],
+            ['ข้าว+ปลานิลทอดผัดขึ้นฉ่าย', 'อาหารจานเดียว', 100, IMG_FISH, 'เนื้อปลา • สมุนไพร', 440],
+            ['ข้าว+หมูสับอบ', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'นุ่ม • ไขมันต่ำ', 420],
+            ['ข้าว+คั่วกลิ้งหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'สมุนไพรปักษ์ใต้', 450],
+            ['ข้าว+สะโพกไก่นึ่งสมุนไพร', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'นึ่งสมุนไพร • ไม่ใช้น้ำมัน', 400],
+            ['ข้าว+ปีกบนไก่ต้มซีอิ๊ว', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'เปื่อยนุ่ม • ไม่เผ็ด', 440],
+            ['ข้าว+หมูแดงย่างน้ำมันงา', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'หอมน้ำมันงา • ไม่เผ็ด', 450],
+            ['ข้าว+ปลากะพงทอดราดซอสน้ำปลา', 'อาหารจานเดียว', 110, IMG_FISH, 'เมนูแนะนำ • เนื้อปลา', 470],
+            ['ข้าว+หมูผัดกะปิ', 'อาหารจานเดียว', 100, IMG_BASIL, 'หอมกะปิ • ปรุงสด', 460],
+            ['ข้าว+ผัดพริกขิงหมู', 'อาหารจานเดียว', 100, IMG_BASIL, 'ปรุงสดใหม่', 470],
+            ['ข้าว+กุ้งผัดไข่ขึ้นฉ่าย', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'ไม่เผ็ด • ซีฟู้ด', 430],
+
+            // หมวด 2: เมนูกับข้าว (46 รายการ)
+            ['ผัดคะน้าหมู', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'ผักใบเขียว • ไฟเบอร์สูง', 240],
+            ['ผัดคะน้าไก่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'ผักใบเขียว • ไขมันต่ำ', 220],
+            ['ผัดกะหล่ำปลีหมู', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ไม่เผ็ด', 230],
+            ['ผัดกะหล่ำปลีไก่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ไม่เผ็ด', 210],
+            ['กะหล่ำปลีผัดไข่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ทานง่าย', 220],
+            ['กะหล่ำปลีผัดน้ำมันหอย', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'มังสวิรัติทางเลือก', 180],
+            ['หมูผัดพริกหยวก', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'วิตามินซีสูง • ปรุงสด', 250],
+            ['ไก่ผัดพริกหยวก', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'วิตามินซีสูง • ปรุงสด', 230],
+            ['หมูปั้นก้อนทอด', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ทานง่าย', 310],
+            ['ไก่ทอดเกลือ', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทอดกรอบ', 290],
+            ['ไส้กรอกทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทานเล่น', 320],
+            ['นักเกตไก่ทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทานเล่น', 300],
+            ['ทอดมันกุ้ง', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'กับข้าว • ซีฟู้ด', 310],
+            ['อกไก่ย่าง', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'คลีน • โปรตีนล้วน', 190],
+            ['อกไก่เต๋าเทอริยากิ', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'โปรตีนสูง • ไม่เผ็ด', 220],
+            ['หมูหวาน', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • รสกลมกล่อม', 290],
+            ['ไก่หวาน', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • รสกลมกล่อม', 270],
+            ['ปลากะพงกระเทียม', 'เมนูกับข้าว', 110, IMG_FISH, 'เนื้อปลา • โปรตีนย่อยง่าย', 240],
+            ['กุ้งกระเทียม', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'ซีฟู้ด • ปรุงสด', 220],
+            ['หมูกระเทียม', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ปรุงสด', 270],
+            ['ไก่กระเทียม', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ปรุงสด', 240],
+            ['ต้มยำไก่', 'เมนูกับข้าว', 100, IMG_TOMYUM, 'สมุนไพรไทย • ซดคล่องคอ', 180],
+            ['ต้มยำกุ้ง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'สมุนไพรไทย • ไขมันต่ำ', 190],
+            ['ต้มยำปลากะพง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'เนื้อปลา • สมุนไพร', 200],
+            ['แกงจืดเต้าหู้ไข่หมูสับ', 'เมนูกับข้าว', 100, IMG_SOUP, 'โซเดียมต่ำ • ซดคล่องคอ', 170],
+            ['ไก่สับผัดขิง', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'หอมขิง • เพื่อสุขภาพ', 220],
+            ['ผัดเผ็ดปเมจินหมูสับ', 'เมนูกับข้าว', 100, IMG_BASIL, 'กับข้าว • รสจัดจ้าน', 260],
+            ['ผัดผักสามสหาย', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'ผักรวมหลากสี • ไฟเบอร์', 160],
+            ['แกงจืดกระดูกหมูอ่อนเยื่อไผ่', 'เมนูกับข้าว', 100, IMG_SOUP, 'บำรุงร่างกาย • ซดคล่องคอ', 210],
+            ['แกงส้มผักรวมกุ้ง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'ไร้กะทิ • แคลอรีต่ำ', 160],
+            ['ปลานิลทอดผัดขึ้นฉ่าย', 'เมนูกับข้าว', 100, IMG_FISH, 'เนื้อปลา • สมุนไพร', 250],
+            ['หมูทอดชาววัง', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • เมนูแนะนำ', 310],
+            ['คั่วกลิ้งหมูสับ', 'เมนูกับข้าว', 100, IMG_BASIL, 'สมุนไพรปักษ์ใต้', 250],
+            ['ปลากะพงนึ่งซีอิ๊ว', 'เมนูกับข้าว', 110, IMG_FISH, 'นึ่งสุขภาพ • ไร้มัน', 210],
+            ['ต้มยำกระดูกหมูอ่อน', 'เมนูกับข้าว', 100, IMG_TOMYUM, 'สมุนไพรไทย • ซดร้อนๆ', 230],
+            ['ฟองเต้าหู้ข้าวโพดทอด (น้ำจิ้มมะขาม)', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'โปรตีนจากพืช', 260],
+            ['สะโพกไก่ย่าง', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'ย่างหอม • โปรตีนดี', 240],
+            ['ปีกบนไก่ทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทอดกรอบ', 290],
+            ['สะโพกไก่นึ่งสมุนไพร', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'นึ่งสมุนไพร • สุขภาพ', 210],
+            ['หมูทอดแดดเดียว', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ทอดกรอบ', 300],
+            ['ต้มซุปปีกบนไก่', 'เมนูกับข้าว', 100, IMG_SOUP, 'ซดคล่องคอ • ไม่เผ็ด', 190],
+            ['หมูสับอบ', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'นุ่มทานง่าย • ไขมันต่ำ', 220],
+            ['ไก่ผัดผงกะหรี่', 'เมนูกับข้าว', 100, IMG_FRIED_RICE, 'หอมเครื่องเทศ • ไม่เผ็ด', 260],
+            ['กุ้งผัดไข่ขึ้นฉ่าย', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'ไม่เผ็ด • ซีฟู้ด', 230],
+            ['หมูผัดกะปิ', 'เมนูกับข้าว', 100, IMG_BASIL, 'หอมกะปิ • ปรุงสด', 260],
+            ['ไก่ทอดหาดใหญ่', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'หอมเจียว • เมนูยอดนิยม', 320],
+            ['ไข่ลูกสะใภ้', 'เมนูกับข้าว', 100, IMG_SOUP, 'รสกลมกล่อม • ไม่เผ็ด', 270],
+            ['เต้าหู้ปลาคั่วพริกเกลือ', 'เมนูกับข้าว', 100, IMG_FISH, 'ปรุงสด • ทานง่าย', 230],
+            ['เต้าหู้ปลานึ่ง (น้ำจิ้มซีฟู้ด)', 'เมนูกับข้าว', 100, IMG_FISH, 'นึ่งสุขภาพ • แคลอรีต่ำ', 190],
+
+            // หมวด 3: โจ๊ก/ข้าวต้ม (9 รายการ)
+            ['ข้าวต้มหมูปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ย่อยง่าย', 310],
+            ['ข้าวต้มไก่ปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ไขมันต่ำ', 290],
+            ['ข้าวต้มไก่ชิ้น', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ย่อยง่าย', 280],
+            ['ข้าวต้มกุ้ง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • ซีฟู้ด', 270],
+            ['ข้าวต้มปลากะพง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • เนื้อปลา', 280],
+            ['โจ๊กหมูปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'เนื้อเนียน • ย่อยง่าย', 300],
+            ['โจ๊กไก่ปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'เนื้อเนียน • ไขมันต่ำ', 280],
+            ['โจ๊กกุ้ง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'เนื้อเนียน • ซีฟู้ด', 270],
+            ['โจ๊กปลากะพง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'เนื้อเนียน • เนื้อปลา', 275],
+
+            // หมวด 4: อาหารว่าง / ขนมหวาน (5 รายการ)
+            ['สลัดโรลอกไก่', 'อาหารว่าง / ขนมหวาน', 100, IMG_SALAD_ROLL, 'ผักสดไฮโดรโปนิกส์ • คลีน', 210],
+            ['สลัดโรลไส้กรอก', 'อาหารว่าง / ขนมหวาน', 100, IMG_SALAD_ROLL, 'อาหารว่าง • ทานเล่น', 250],
+            ['บัวลอยเผือก', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'หวานน้อย • ขนมไทย', 220],
+            ['สาคูถั่วดำ', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'หวานน้อย • ไฟเบอร์', 210],
+            ['กล้วยไข่บวดชี', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'หวานน้อย • โพแทสเซียม', 230],
+
+            // หมวด 5: เครื่องดื่ม (3 รายการ)
+            ['นมถั่วเหลือง (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'โปรตีนถั่วเหลือง • หวานน้อย', 160],
+            ['น้ำฟักทอง (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'เบต้าแคโรทีน • หวานน้อย', 140],
+            ['น้ำข้าวโพด (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'กากใยธรรมชาติ • หวานน้อย', 150]
+        ];
+
+        const DEFAULT_MENU = RAW_MENU_ITEMS.map((item, idx) => ({
+            id: 'M' + String(idx + 1).padStart(3, '0'),
+            name: item[0],
+            category: item[1],
+            price: item[2],
+            image: item[3],
+            tag: item[4],
+            kcal: item[5] || 400,
+            desc: `${item[0]} (${item[1]}) ปรุงสดใหม่ ควบคุมปริมาณโซเดียมและไขมันตามมาตรฐานโภชนาการ`,
+            available: true
+        }));
+
+        function safeLoadJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        let state = {
+            settings: { ...DEFAULT_SETTINGS, ...safeLoadJSON('cc_pos_settings', {}) },
+            deliveryZones: safeLoadJSON('cc_pos_zones', DEFAULT_DELIVERY_ZONES),
+            menu: safeLoadJSON('cc_pos_menu', DEFAULT_MENU),
+            orders: safeLoadJSON('cc_pos_orders', []),
+            users: safeLoadJSON('cc_pos_users', DEFAULT_USERS),
+            auditLogs: safeLoadJSON('cc_pos_audit_logs', []),
+            // Monthly Schedule Plan: { '2026-12-25': [ { id, name, price, qty, kcal } ] }
+            monthlySchedule: safeLoadJSON('cc_pos_draft_schedule', {}),
+            selectedMonth: getTodayISO().slice(0, 7),
+            activeDate: getTodayISO(),
+            selectedCategory: 'ทั้งหมด',
+            kitchenFilter: 'ALL_ACTIVE',
+            isStaffAuthenticated: false,
+            currentStaffUser: null,
+            pendingStaffRole: 'kitchen',
+            isCloudConnected: false
+        };
+
+        let firebaseDb = null;
+
+        function saveState(syncToCloud = true) {
+            try {
+                localStorage.setItem('cc_pos_settings', JSON.stringify(state.settings));
+                localStorage.setItem('cc_pos_zones', JSON.stringify(state.deliveryZones));
+                localStorage.setItem('cc_pos_menu', JSON.stringify(state.menu));
+                localStorage.setItem('cc_pos_orders', JSON.stringify(state.orders));
+                localStorage.setItem('cc_pos_users', JSON.stringify(state.users));
+                localStorage.setItem('cc_pos_audit_logs', JSON.stringify(state.auditLogs));
+                localStorage.setItem('cc_pos_draft_schedule', JSON.stringify(state.monthlySchedule));
+                updateKitchenBadge();
+
+                if (syncToCloud && firebaseDb && state.isCloudConnected) {
+                    firebaseDb.ref('cc_nutrition_pos').update({
+                        settings: state.settings,
+                        deliveryZones: state.deliveryZones,
+                        menu: state.menu,
+                        orders: state.orders,
+                        users: state.users,
+                        auditLogs: state.auditLogs,
+                        updatedAt: Date.now()
+                    }).catch(err => console.error('Firebase sync error:', err));
+                }
+            } catch (e) {
+                console.error('saveState error:', e);
+            }
+        }
+
+        function initFirebaseSync() {
+            const dbUrl = (state.settings.firebaseDbUrl || '').trim();
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!dbUrl || typeof firebase === 'undefined') {
+                state.isCloudConnected = false;
+                if (badge) {
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-medium';
+                    badge.innerHTML = '<i class="fa-solid fa-hard-drive mr-1"></i>โหมดออฟไลน์';
+                }
+                return;
+            }
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp({ databaseURL: dbUrl });
+                }
+                firebaseDb = firebase.database();
+                firebaseDb.ref('cc_nutrition_pos').on('value', (snap) => {
+                    state.isCloudConnected = true;
+                    if (badge) {
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-medium';
+                        badge.innerHTML = '<i class="fa-solid fa-cloud mr-1"></i>ออนไลน์ (ซิงค์สด)';
+                    }
+                    const data = snap.val();
+                    if (!data) { saveState(true); return; }
+                    if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+                    if (data.deliveryZones) state.deliveryZones = data.deliveryZones;
+                    if (data.menu) state.menu = data.menu;
+                    if (data.orders) state.orders = data.orders;
+                    if (data.users) state.users = data.users;
+                    if (data.auditLogs) state.auditLogs = data.auditLogs;
+                    saveState(false);
+                    applySettingsToUI();
+                    renderCustomerView();
+                    renderKitchenView();
+                    renderAdminView();
+                });
+            } catch (e) {
+                console.error('Firebase error:', e);
+            }
+        }
+
+        function logStaffActivity(action, detail) {
+            const actor = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('th-TH') + ' ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            state.auditLogs.unshift({ id: 'LOG' + Date.now(), timestamp, actor, action, detail });
+            if (state.auditLogs.length > 200) state.auditLogs = state.auditLogs.slice(0, 200);
+        }
+
+        window.onload = function() {
+            applySettingsToUI();
+            initFirebaseSync();
+            document.getElementById('planner-month-input').value = state.selectedMonth;
+            renderCustomerView();
+            renderKitchenView();
+            renderAdminView();
+            updateKitchenBadge();
+        };
+
+        function applySettingsToUI() {
+            document.getElementById('header-org-name').innerText = state.settings.orgName;
+            document.getElementById('footer-call-center').innerText = state.settings.callCenter;
+            document.getElementById('chk-pickup-location-text').innerText = state.settings.pickupLocation;
+            document.getElementById('lbl-monthly-disc').innerText = state.settings.monthlyDiscountPct;
+            document.getElementById('lbl-weekly-disc').innerText = state.settings.weeklyDiscountPct;
+
+            document.getElementById('set-org-name').value = state.settings.orgName;
+            document.getElementById('set-call-center').value = state.settings.callCenter;
+            document.getElementById('set-pickup-location').value = state.settings.pickupLocation;
+            document.getElementById('set-promptpay-id').value = state.settings.promptpayId;
+            document.getElementById('set-monthly-discount').value = state.settings.monthlyDiscountPct;
+            document.getElementById('set-weekly-discount').value = state.settings.weeklyDiscountPct;
+            document.getElementById('set-firebase-url').value = state.settings.firebaseDbUrl || '';
+        }
+
+        // --- NAVIGATION & AUTH ---
+        function switchRole(role) {
+            document.getElementById('view-customer').classList.add('hidden');
+            document.getElementById('view-kitchen').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            document.querySelectorAll('.role-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-teal-900', 'shadow-sm');
+                btn.classList.add('text-teal-100');
+            });
+
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${role}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-white', 'text-teal-900', 'shadow-sm');
+                activeTab.classList.remove('text-teal-100');
+            }
+
+            if (role === 'customer') renderCustomerView();
+            if (role === 'kitchen') renderKitchenView();
+            if (role === 'admin') renderAdminView();
+        }
+
+        function requestStaffAccess(targetRole) {
+            if (state.isStaffAuthenticated && state.currentStaffUser) {
+                if (targetRole === 'admin' && state.currentStaffUser.role !== 'ADMIN') {
+                    showToast('บัญชีของคุณเข้าใช้งานได้เฉพาะหน้าครัว & จัดส่งเท่านั้น');
+                    return;
+                }
+                switchRole(targetRole);
+                return;
+            }
+            state.pendingStaffRole = targetRole;
+            const userSelect = document.getElementById('staff-user-select');
+            userSelect.innerHTML = state.users.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+            document.getElementById('staff-pin-input').value = '';
+            document.getElementById('modal-staff-pin').classList.remove('hidden');
+            setTimeout(() => document.getElementById('staff-pin-input').focus(), 100);
+        }
+
+        function verifyStaffPin() {
+            const userId = document.getElementById('staff-user-select').value;
+            const entered = document.getElementById('staff-pin-input').value.trim();
+            const user = state.users.find(u => u.id === userId);
+            const masterPin = state.settings.staffPin || '1234';
+
+            if ((user && entered === user.pin) || entered === masterPin) {
+                const loggedUser = user || { id: 'MASTER', name: 'ผู้ดูแลโครงการ', role: 'ADMIN' };
+                if (state.pendingStaffRole === 'admin' && loggedUser.role !== 'ADMIN') {
+                    showToast('บัญชีนี้ไม่มีสิทธิ์เข้าหน้าตั้งค่าระบบ');
+                    return;
+                }
+                state.isStaffAuthenticated = true;
+                state.currentStaffUser = loggedUser;
+                document.getElementById('current-staff-name').innerText = loggedUser.name;
+                document.getElementById('current-staff-badge').classList.remove('hidden');
+                document.getElementById('current-staff-badge').classList.add('flex');
+                document.getElementById('header-staff-login-btn').classList.add('hidden');
+                document.getElementById('staff-nav-tabs').classList.remove('hidden');
+                document.getElementById('staff-nav-tabs').classList.add('flex');
+                document.getElementById('modal-staff-pin').classList.add('hidden');
+                logStaffActivity('เข้าสู่ระบบ', `เข้าหน้า ${state.pendingStaffRole}`);
+                saveState();
+                switchRole(state.pendingStaffRole);
+                showToast(`ยินดีต้อนรับ ${loggedUser.name}`);
+            } else {
+                showToast('รหัส PIN ไม่ถูกต้อง (ค่าเริ่มต้นคือ 1234)');
+            }
+        }
+
+        function logoutStaffMode() {
+            state.isStaffAuthenticated = false;
+            state.currentStaffUser = null;
+            document.getElementById('current-staff-badge').classList.add('hidden');
+            document.getElementById('staff-nav-tabs').classList.add('hidden');
+            document.getElementById('header-staff-login-btn').classList.remove('hidden');
+            switchRole('customer');
+            showToast('ล็อกหน้าจอเจ้าหน้าที่แล้ว');
+        }
+
+        // --- MONTHLY PLANNER & CUSTOMER VIEW ---
+        function formatThaiDateShort(isoDate) {
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const daysTh = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            const monthsTh = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${daysTh[dateObj.getDay()]} ${d} ${monthsTh[m - 1]} ${y + 543}`;
+        }
+
+        function changePlannerMonth(monthStr) {
+            if (!monthStr) return;
+            state.selectedMonth = monthStr;
+            if (!state.activeDate.startsWith(monthStr)) {
+                state.activeDate = `${monthStr}-01`;
+            }
+            renderCustomerView();
+        }
+
+        function selectPlannerDate(isoDate) {
+            state.activeDate = isoDate;
+            renderCustomerView();
+        }
+
+        function renderMonthStrip() {
+            const [year, month] = state.selectedMonth.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const daysTh = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+            let html = '';
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dateObj = new Date(year, month - 1, d);
+                const dayName = daysTh[dateObj.getDay()];
+                const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
+                const isSelected = state.activeDate === iso;
+                const dayItems = state.monthlySchedule[iso] || [];
+                const mealCount = dayItems.reduce((s, i) => s + i.qty, 0);
+
+                html += `
+                    <button onclick="selectPlannerDate('${iso}')" class="shrink-0 w-14 py-2 px-1 rounded-2xl border text-center transition flex flex-col items-center justify-center relative ${
+                        isSelected
+                            ? 'bg-teal-800 text-white border-teal-800 shadow-md scale-105'
+                            : mealCount > 0
+                                ? 'bg-emerald-50 text-emerald-950 border-emerald-400 hover:bg-emerald-100'
+                                : isWeekend
+                                    ? 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+                                    : 'bg-white text-gray-700 border-gray-200 hover:border-teal-400'
+                    }">
+                        <span class="text-[10px] font-medium ${isSelected ? 'text-teal-200' : isWeekend ? 'text-rose-500' : 'text-gray-400'}">${dayName}</span>
+                        <span class="text-base font-extrabold leading-tight mt-0.5">${d}</span>
+                        ${mealCount > 0
+                            ? `<span class="mt-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-emerald-400 text-teal-950' : 'bg-emerald-600 text-white'}">${mealCount} กล่อง</span>`
+                            : `<span class="mt-1 text-[9px] opacity-40">-</span>`
+                        }
+                    </button>
+                `;
+            }
+            document.getElementById('month-days-strip').innerHTML = html;
+
+            // Update active date banner
+            document.getElementById('active-date-display').innerText = formatThaiDateShort(state.activeDate);
+            const activeItems = state.monthlySchedule[state.activeDate] || [];
+            const activeTotalQty = activeItems.reduce((s, i) => s + i.qty, 0);
+            const activeTotalPrice = activeItems.reduce((s, i) => s + (i.price * i.qty), 0);
+            const activeTotalKcal = activeItems.reduce((s, i) => s + ((i.kcal || 400) * i.qty), 0);
+
+            document.getElementById('active-day-items-badge').innerHTML = activeTotalQty > 0
+                ? `<span class="text-emerald-800 font-bold">เลือกแล้ว ${activeTotalQty} กล่อง (฿${activeTotalPrice} • ~${activeTotalKcal.toLocaleString()} kcal)</span>`
+                : `<span class="text-gray-500">(ยังไม่มีเมนูในวันนี้ กด "+ เพิ่มลงวันนี้" ด้านล่าง)</span>`;
+        }
+
+        function updateScheduleItem(menuId, delta) {
+            const item = state.menu.find(m => m.id === menuId);
+            if (!item || !item.available) return;
+
+            if (!state.monthlySchedule[state.activeDate]) {
+                state.monthlySchedule[state.activeDate] = [];
+            }
+            const dayList = state.monthlySchedule[state.activeDate];
+            const existing = dayList.find(x => x.id === menuId);
+
+            if (existing) {
+                existing.qty += delta;
+                if (existing.qty <= 0) {
+                    state.monthlySchedule[state.activeDate] = dayList.filter(x => x.id !== menuId);
+                }
+            } else if (delta > 0) {
+                dayList.push({ id: item.id, name: item.name, price: item.price, kcal: item.kcal || 400, qty: 1 });
+            }
+
+            if (state.monthlySchedule[state.activeDate].length === 0) {
+                delete state.monthlySchedule[state.activeDate];
+            }
+
+            saveState(false);
+            renderCustomerView();
+        }
+
+        function copyActiveDayToWeekdays() {
+            const sourceItems = state.monthlySchedule[state.activeDate];
+            if (!sourceItems || sourceItems.length === 0) {
+                showToast('กรุณาเลือกเมนูอาหารในวันที่กำลังเลือกอย่างน้อย 1 รายการก่อนครับ');
+                return;
+            }
+            const [year, month] = state.selectedMonth.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            let count = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateObj = new Date(year, month - 1, d);
+                const dow = dateObj.getDay();
+                if (dow >= 1 && dow <= 5) {
+                    const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    state.monthlySchedule[iso] = sourceItems.map(i => ({ ...i }));
+                    count++;
+                }
+            }
+            saveState(false);
+            renderCustomerView();
+            showToast(`คัดลอกเมนูไปยังวันทำงาน (จ.-ศ.) ทั้งหมด ${count} วันเรียบร้อยแล้ว!`);
+        }
+
+        function copyActiveDayToAllMonth() {
+            const sourceItems = state.monthlySchedule[state.activeDate];
+            if (!sourceItems || sourceItems.length === 0) {
+                showToast('กรุณาเลือกเมนูอาหารในวันที่กำลังเลือกอย่างน้อย 1 รายการก่อนครับ');
+                return;
+            }
+            const [year, month] = state.selectedMonth.split('-').map(Number);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                state.monthlySchedule[iso] = sourceItems.map(i => ({ ...i }));
+            }
+            saveState(false);
+            renderCustomerView();
+            showToast(`คัดลอกเมนูไปยังทุกวันในเดือนนี้ (${daysInMonth} วัน) เรียบร้อยแล้ว!`);
+        }
+
+        function clearActiveDayItems() {
+            delete state.monthlySchedule[state.activeDate];
+            saveState(false);
+            renderCustomerView();
+            showToast(`ล้างรายการอาหารของวันที่ ${formatThaiDateShort(state.activeDate)} แล้ว`);
+        }
+
+        function getScheduleStats() {
+            const dates = Object.keys(state.monthlySchedule).filter(d => (state.monthlySchedule[d] || []).length > 0).sort();
+            let totalMeals = 0;
+            let foodSubtotal = 0;
+            dates.forEach(d => {
+                state.monthlySchedule[d].forEach(item => {
+                    totalMeals += item.qty;
+                    foodSubtotal += (item.price * item.qty);
+                });
+            });
+            return { dates, totalDays: dates.length, totalMeals, foodSubtotal };
+        }
+
+        function renderCustomerView() {
+            renderMonthStrip();
+
+            const categories = ['ทั้งหมด', ...new Set(state.menu.map(m => m.category))];
+            document.getElementById('customer-category-tabs').innerHTML = categories.map(cat => `
+                <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition ${state.selectedCategory === cat ? 'bg-teal-800 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            const query = (document.getElementById('customer-menu-search')?.value || '').trim().toLowerCase();
+            let filteredMenu = state.selectedCategory === 'ทั้งหมด'
+                ? state.menu
+                : state.menu.filter(m => m.category === state.selectedCategory);
+
+            if (query) {
+                filteredMenu = filteredMenu.filter(m =>
+                    m.name.toLowerCase().includes(query) ||
+                    (m.tag || '').toLowerCase().includes(query) ||
+                    (m.desc || '').toLowerCase().includes(query)
+                );
+            }
+
+            const activeDayList = state.monthlySchedule[state.activeDate] || [];
+
+            document.getElementById('customer-menu-grid').innerHTML = filteredMenu.map(item => {
+                const inDay = activeDayList.find(c => c.id === item.id);
+                const qty = inDay ? inDay.qty : 0;
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${qty > 0 ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-gray-100'} flex gap-3.5 items-center ${!item.available ? 'opacity-60' : ''}">
+                        <img src="${item.image}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=CC+Food'" alt="${item.name}" class="w-24 h-24 rounded-xl object-cover bg-gray-100 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span class="text-[10px] font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">${item.tag || item.category}</span>
+                                <span class="text-[10px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md">${item.kcal || 400} kcal</span>
+                            </div>
+                            <h4 class="font-bold text-gray-900 text-sm sm:text-base leading-snug truncate">${item.name}</h4>
+                            <p class="text-xs text-gray-500 line-clamp-2 mt-0.5">${item.desc || ''}</p>
+                            <div class="flex items-center justify-between mt-2.5">
+                                <span class="font-bold text-teal-800 text-base">฿${item.price}</span>
+                                ${!item.available ? `<span class="text-xs font-semibold text-red-500 bg-red-50 px-2.5 py-1 rounded-lg">งดบริการชั่วคราว</span>` : `
+                                    <div class="flex items-center gap-2">
+                                        ${qty > 0 ? `
+                                            <button onclick="updateScheduleItem('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold flex items-center justify-center">-</button>
+                                            <span class="font-bold text-sm w-4 text-center text-emerald-700">${qty}</span>
+                                        ` : ''}
+                                        <button onclick="updateScheduleItem('${item.id}', 1)" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
+                                            ${qty > 0 ? '+' : '+ เพิ่มลงวันนี้'}
+                                        </button>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const stats = getScheduleStats();
+            document.getElementById('top-scheduled-days-count').innerText = stats.totalDays;
+            const bar = document.getElementById('floating-cart-bar');
+            if (stats.totalMeals > 0) {
+                bar.classList.remove('hidden');
+                document.getElementById('cart-days-badge').innerText = stats.totalDays;
+                document.getElementById('cart-meals-count').innerText = stats.totalMeals;
+                document.getElementById('cart-total-price').innerText = `฿${stats.foodSubtotal.toLocaleString()}`;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderCustomerView();
+        }
+
+        // --- MONTHLY SCHEDULE MODAL ---
+        function openMonthlySummaryModal() {
+            const stats = getScheduleStats();
+            const container = document.getElementById('monthly-summary-list');
+            document.getElementById('monthly-modal-subtotal').innerText = `฿${stats.foodSubtotal.toLocaleString()}`;
+
+            if (stats.totalDays === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-gray-400 border border-dashed rounded-2xl text-sm">ยังไม่มีรายการอาหารในตารางรายเดือน กรุณาเลือกวันที่และเมนูอาหารที่ต้องการ</div>`;
+            } else {
+                container.innerHTML = stats.dates.map(dateIso => {
+                    const items = state.monthlySchedule[dateIso];
+                    const dayTotal = items.reduce((s, i) => s + (i.price * i.qty), 0);
+                    return `
+                        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between border-b pb-2">
+                                <span class="font-bold text-sm text-teal-950"><i class="fa-regular fa-calendar text-teal-600 mr-1.5"></i>${formatThaiDateShort(dateIso)}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-emerald-700">รวม ฿${dayTotal}</span>
+                                    <button onclick="selectPlannerDate('${dateIso}'); closeMonthlySummaryModal();" class="text-xs px-2.5 py-1 bg-teal-100 hover:bg-teal-200 text-teal-900 rounded-lg font-bold">
+                                        + เพิ่ม/แก้เมนูวันนี้
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${items.map(i => `
+                                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border text-xs sm:text-sm">
+                                        <span class="font-medium text-gray-800">${i.name} <span class="text-gray-400">(฿${i.price})</span></span>
+                                        <div class="flex items-center gap-2">
+                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', -1)" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">-</button>
+                                            <span class="font-bold w-4 text-center">${i.qty}</span>
+                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', 1)" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">+</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            document.getElementById('modal-monthly-summary').classList.remove('hidden');
+        }
+
+        function modifyModalDayItem(dateIso, menuId, delta) {
+            state.activeDate = dateIso;
+            updateScheduleItem(menuId, delta);
+            openMonthlySummaryModal();
+        }
+
+        function closeMonthlySummaryModal() {
+            document.getElementById('modal-monthly-summary').classList.add('hidden');
+        }
+
+        // --- CHECKOUT, DELIVERY DISTANCE & PREPAID CALCULATION ---
+        function openCheckoutModal() {
+            const stats = getScheduleStats();
+            if (stats.totalMeals === 0) {
+                showToast('กรุณาเลือกเมนูอาหารอย่างน้อย 1 วันก่อนทำการสั่งซื้อ');
+                return;
+            }
+            const zoneSelect = document.getElementById('chk-delivery-zone');
+            zoneSelect.innerHTML = state.deliveryZones.map(z =>
+                `<option value="${z.id}">${z.name} (+฿${z.fee}/วัน)</option>`
+            ).join('');
+
+            // Auto-select appropriate prepaid plan based on number of days
+            const planRadios = document.querySelectorAll('input[name="prepaid-plan"]');
+            planRadios.forEach(r => {
+                if (stats.totalDays >= 20 && r.value === 'MONTHLY_PREPAID') r.checked = true;
+                else if (stats.totalDays >= 5 && stats.totalDays < 20 && r.value === 'WEEKLY_PREPAID') r.checked = true;
+                else if (stats.totalDays < 5 && r.value === 'PER_MEAL_PREPAID') r.checked = true;
+            });
+
+            onDeliveryMethodChange();
+            recalculateCheckoutTotals();
+            document.getElementById('modal-checkout').classList.remove('hidden');
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('modal-checkout').classList.add('hidden');
+        }
+
+        function onDeliveryMethodChange() {
+            const method = document.querySelector('input[name="delivery-method"]:checked')?.value || 'PICKUP';
+            document.getElementById('box-pickup-info').classList.toggle('hidden', method === 'DELIVERY');
+            document.getElementById('box-delivery-address').classList.toggle('hidden', method !== 'DELIVERY');
+            recalculateCheckoutTotals();
+        }
+
+        function recalculateCheckoutTotals() {
+            const stats = getScheduleStats();
+            const method = document.querySelector('input[name="delivery-method"]:checked')?.value || 'PICKUP';
+            const plan = document.querySelector('input[name="prepaid-plan"]:checked')?.value || 'PER_MEAL_PREPAID';
+
+            let discountAmount = 0;
+            if (plan === 'MONTHLY_PREPAID' && stats.totalDays >= 20) {
+                discountAmount = Math.round(stats.foodSubtotal * (state.settings.monthlyDiscountPct / 100));
+            } else if (plan === 'WEEKLY_PREPAID' && stats.totalDays >= 5) {
+                discountAmount = Math.round(stats.foodSubtotal * (state.settings.weeklyDiscountPct / 100));
+            }
+
+            let deliveryFeeTotal = 0;
+            if (method === 'DELIVERY') {
+                const zoneId = document.getElementById('chk-delivery-zone').value;
+                const zone = state.deliveryZones.find(z => z.id === zoneId) || state.deliveryZones[0];
+                deliveryFeeTotal = zone ? (zone.fee * stats.totalDays) : 0;
+            }
+
+            const grandTotal = Math.max(0, stats.foodSubtotal - discountAmount + deliveryFeeTotal);
+
+            document.getElementById('chk-sum-days').innerText = stats.totalDays;
+            document.getElementById('chk-sum-meals').innerText = stats.totalMeals;
+            document.getElementById('chk-sum-food').innerText = `฿${stats.foodSubtotal.toLocaleString()}`;
+            document.getElementById('chk-sum-discount').innerText = `-฿${discountAmount.toLocaleString()}`;
+            document.getElementById('chk-sum-deliv-days').innerText = method === 'DELIVERY' ? stats.totalDays : 0;
+            document.getElementById('chk-sum-delivery').innerText = `฿${deliveryFeeTotal.toLocaleString()}`;
+            document.getElementById('chk-sum-grand').innerText = `฿${grandTotal.toLocaleString()}`;
+
+            return { stats, method, plan, discountAmount, deliveryFeeTotal, grandTotal };
+        }
+
+        function submitMonthlyOrder() {
+            const name = document.getElementById('chk-customer-name').value.trim();
+            const phone = document.getElementById('chk-customer-phone').value.trim();
+            const goal = document.getElementById('chk-nutrition-goal').value;
+            const allergy = document.getElementById('chk-allergy-note').value.trim();
+            const slot = document.getElementById('chk-delivery-slot').value;
+            const note = document.getElementById('chk-order-note').value.trim();
+
+            if (!name || !phone) {
+                showToast('กรุณากรอกชื่อ-นามสกุล และเบอร์มือถือติดต่อครับ');
+                return;
+            }
+
+            const calc = recalculateCheckoutTotals();
+            let deliveryLabel = 'มารับเองที่โรงพยาบาล';
+            let addressText = state.settings.pickupLocation;
+
+            if (calc.method === 'SELF_RIDER') {
+                deliveryLabel = 'เรียกไรเดอร์มารับเอง (Grab/LINE MAN)';
+            } else if (calc.method === 'DELIVERY') {
+                const zoneId = document.getElementById('chk-delivery-zone').value;
+                const zone = state.deliveryZones.find(z => z.id === zoneId);
+                addressText = document.getElementById('chk-delivery-address-text').value.trim();
+                if (!addressText) {
+                    showToast('กรุณากรอกที่อยู่จัดส่งโดยละเอียดครับ');
+                    return;
+                }
+                deliveryLabel = `จัดส่ง (${zone ? zone.name : 'ตามระยะทาง'})`;
+            }
+
+            const planLabels = {
+                'MONTHLY_PREPAID': 'ชำระล่วงหน้าเหมาจ่ายรายเดือน',
+                'WEEKLY_PREPAID': 'ชำระล่วงหน้ารายสัปดาห์',
+                'PER_MEAL_PREPAID': 'ชำระล่วงหน้าตามจำนวนมื้อจริง',
+                'WALLET_PASS': 'ตัดเครดิตกระเป๋าโภชนาการ / คูปอง'
+            };
+
+            const now = new Date();
+            const newOrder = {
+                id: 'CC' + Math.floor(10000 + Math.random() * 90000),
+                customerName: name,
+                customerPhone: phone,
+                nutritionGoal: goal,
+                allergy: allergy,
+                deliveryMethod: calc.method,
+                deliveryLabel: deliveryLabel,
+                deliveryAddress: addressText,
+                deliverySlot: slot,
+                note: note,
+                prepaidPlan: calc.plan,
+                prepaidPlanLabel: planLabels[calc.plan],
+                schedule: JSON.parse(JSON.stringify(state.monthlySchedule)),
+                totalDays: calc.stats.totalDays,
+                totalMeals: calc.stats.totalMeals,
+                foodSubtotal: calc.stats.foodSubtotal,
+                discountAmount: calc.discountAmount,
+                deliveryFeeTotal: calc.deliveryFeeTotal,
+                total: calc.grandTotal,
+                status: 'NEW', // NEW (รอตรวจสลิป), ACTIVE_PLAN (ยืนยันแล้วกำลังส่งตามวัน), COMPLETED, CANCELLED
+                orderDate: now.toLocaleDateString('th-TH'),
+                time: now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+                createdAt: Date.now()
+            };
+
+            state.orders.unshift(newOrder);
+            state.monthlySchedule = {};
+            saveState();
+            closeCheckoutModal();
+            renderCustomerView();
+            renderKitchenView();
+
+            // Open PromptPay QR Modal for Prepaid Payment
+            document.getElementById('pqr-amount').innerText = `฿${newOrder.total.toLocaleString('th-TH', { minimumFractionDigits: 2 })}`;
+            document.getElementById('pqr-order-id').innerText = newOrder.id;
+            const qrEl = document.getElementById('customer-promptpay-qr');
+            qrEl.innerHTML = '';
+            const payload = generatePromptPayPayload(state.settings.promptpayId, newOrder.total);
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(qrEl, { text: payload, width: 185, height: 185 });
+            }
+            document.getElementById('track-phone-input').value = phone;
+            document.getElementById('modal-payment-qr').classList.remove('hidden');
+        }
+
+        function closePaymentQRModal() {
+            document.getElementById('modal-payment-qr').classList.add('hidden');
+        }
+
+        function openPrepaidGuideModal() {
+            document.getElementById('modal-prepaid-guide').classList.remove('hidden');
+        }
+
+        // --- TRACK & MODIFY SCHEDULED ORDERS ---
+        function openTrackOrderModal() {
+            document.getElementById('modal-track-orders').classList.remove('hidden');
+            renderTrackedOrders();
+        }
+
+        function renderTrackedOrders() {
+            const phoneQuery = document.getElementById('track-phone-input').value.trim();
+            const container = document.getElementById('tracked-orders-container');
+            const matches = phoneQuery
+                ? state.orders.filter(o => o.customerPhone.includes(phoneQuery) || o.id.toLowerCase().includes(phoneQuery.toLowerCase()))
+                : state.orders.slice(0, 5);
+
+            if (matches.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-gray-400 border border-dashed rounded-2xl text-sm">ไม่พบข้อมูลแผนอาหารของเบอร์โทรนี้</div>`;
+                return;
+            }
+
+            container.innerHTML = matches.map(o => {
+                const dates = Object.keys(o.schedule || {}).sort();
+                return `
+                    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                            <div>
+                                <span class="font-extrabold text-teal-900 text-sm">คอร์ส #${o.id}</span>
+                                <span class="text-xs text-gray-500 ml-1">(${o.customerName})</span>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                                o.status === 'ACTIVE_PLAN' ? 'bg-emerald-100 text-emerald-800' :
+                                o.status === 'NEW' ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-700'
+                            }">
+                                ${o.status === 'ACTIVE_PLAN' ? 'ชำระล่วงหน้าแล้ว • กำลังจัดส่งตามรอบ' : o.status === 'NEW' ? 'รอเจ้าหน้าที่ยืนยันยอดชำระ' : o.status}
+                            </span>
+                        </div>
+                        <div class="text-xs text-gray-700 space-y-1">
+                            <p><strong>การรับอาหาร:</strong> ${o.deliveryLabel} • <strong>รอบเวลา:</strong> ${o.deliverySlot}</p>
+                            <p><strong>เป้าหมายโภชนาการ:</strong> ${o.nutritionGoal}</p>
+                            <p><strong>จำนวนวันจัดส่ง:</strong> ${dates.length} วัน (${o.totalMeals} กล่อง) • <strong>ยอดชำระสุทธิ:</strong> ฿${o.total.toLocaleString()}</p>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border space-y-1.5 max-h-40 overflow-y-auto text-xs">
+                            ${dates.map(d => `
+                                <div class="flex items-center justify-between border-b last:border-0 pb-1 last:pb-0">
+                                    <span class="font-semibold text-teal-900">${formatThaiDateShort(d)}</span>
+                                    <span class="text-gray-600">${o.schedule[d].map(i => `${i.name} x${i.qty}`).join(', ')}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- KITCHEN KDS & DAILY SCHEDULE ---
+        function setKitchenFilter(filter) {
+            state.kitchenFilter = filter;
+            document.querySelectorAll('.kfilter-btn').forEach(b => {
+                b.className = 'kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border';
+            });
+            const active = document.getElementById(`kfilter-${filter}`);
+            if (active) active.className = 'kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm';
+            renderKitchenView();
+        }
+
+        function updateKitchenBadge() {
+            const newCount = state.orders.filter(o => o.status === 'NEW').length;
+            const badge = document.getElementById('kitchen-badge');
+            if (badge) {
+                badge.innerText = newCount;
+                badge.classList.toggle('hidden', newCount === 0);
+            }
+        }
+
+        function renderKitchenView() {
+            const todayIso = getTodayISO();
+            const newOrders = state.orders.filter(o => o.status === 'NEW');
+            const activePlans = state.orders.filter(o => o.status === 'ACTIVE_PLAN');
+            const todayDeliveries = state.orders.filter(o => ['NEW', 'ACTIVE_PLAN'].includes(o.status) && o.schedule && o.schedule[todayIso]);
+            const paidOrders = state.orders.filter(o => ['ACTIVE_PLAN', 'COMPLETED'].includes(o.status));
+
+            document.getElementById('kds-stat-new').innerText = newOrders.length;
+            document.getElementById('kds-stat-prep').innerText = activePlans.length;
+            document.getElementById('kds-stat-deliver').innerText = todayDeliveries.length;
+            document.getElementById('kds-stat-revenue').innerText = `฿${paidOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`;
+
+            let list = state.orders;
+            if (state.kitchenFilter === 'ALL_ACTIVE') list = state.orders.filter(o => ['NEW', 'ACTIVE_PLAN'].includes(o.status));
+            else if (state.kitchenFilter === 'TODAY_DELIVERY') list = todayDeliveries;
+            else if (state.kitchenFilter !== 'ALL') list = state.orders.filter(o => o.status === state.kitchenFilter);
+
+            const grid = document.getElementById('kitchen-orders-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-gray-400 border border-dashed">ไม่มีรายการในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(o => {
+                const dates = Object.keys(o.schedule || {}).sort();
+                const hasToday = Boolean(o.schedule && o.schedule[todayIso]);
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${o.status === 'NEW' ? 'border-amber-300' : 'border-emerald-300'} flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between border-b pb-2">
+                                <div>
+                                    <span class="font-extrabold text-base text-gray-900">#${o.id}</span>
+                                    ${hasToday ? `<span class="ml-1 text-[10px] bg-purple-600 text-white font-bold px-2 py-0.5 rounded-full">ส่งวันนี้!</span>` : ''}
+                                </div>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${o.status === 'NEW' ? 'bg-amber-100 text-amber-800' : o.status === 'ACTIVE_PLAN' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}">
+                                    ${o.status === 'NEW' ? 'รอยืนยันยอดโอน' : o.status === 'ACTIVE_PLAN' ? 'ชำระแล้ว • กำลังส่ง' : o.status}
+                                </span>
+                            </div>
+
+                            <div class="mt-2.5 bg-teal-50/70 p-2.5 rounded-xl border border-teal-100 text-xs space-y-1">
+                                <p class="font-bold text-teal-950 text-sm">${o.customerName} (${o.customerPhone})</p>
+                                <p class="text-teal-800 font-semibold">${o.deliveryLabel} • ${o.deliverySlot}</p>
+                                <p class="text-gray-600"><strong>ที่อยู่/จุดรับ:</strong> ${o.deliveryAddress}</p>
+                                <p class="text-gray-600"><strong>เป้าหมาย:</strong> ${o.nutritionGoal} ${o.allergy ? `<span class="text-red-600 font-bold">[แพ้: ${o.allergy}]</span>` : ''}</p>
+                            </div>
+
+                            <div class="mt-2.5 space-y-1 max-h-36 overflow-y-auto text-xs bg-gray-50 p-2.5 rounded-xl border">
+                                <p class="font-bold text-gray-700 mb-1">ตารางจัดส่ง (${dates.length} วัน / ${o.totalMeals} กล่อง):</p>
+                                ${dates.map(d => `
+                                    <div class="flex justify-between gap-2 border-b last:border-0 pb-1 last:pb-0">
+                                        <span class="font-semibold shrink-0 ${d === todayIso ? 'text-purple-700' : 'text-gray-700'}">${formatThaiDateShort(d)}</span>
+                                        <span class="text-right text-gray-600">${o.schedule[d].map(i => `${i.name} x${i.qty}`).join(', ')}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-semibold text-gray-600">${o.prepaidPlanLabel}</span>
+                                <span class="font-extrabold text-base text-teal-900">฿${o.total.toLocaleString()}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button onclick="printBoxLabel80mm('${o.id}')" class="py-2 px-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-semibold">
+                                    <i class="fa-solid fa-print mr-1"></i> พิมพ์ใบปะหน้ากล่อง
+                                </button>
+                                ${o.status === 'NEW' ? `
+                                    <button onclick="confirmPrepaidOrder('${o.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">
+                                        <i class="fa-solid fa-check mr-1"></i> ยืนยันรับเงินล่วงหน้า
+                                    </button>
+                                ` : o.status === 'ACTIVE_PLAN' ? `
+                                    <button onclick="completeCourseOrder('${o.id}')" class="py-2 px-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold">
+                                        <i class="fa-solid fa-flag-checkered mr-1"></i> ปิดคอร์สส่งครบแล้ว
+                                    </button>
+                                ` : '<div></div>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmPrepaidOrder(orderId) {
+            const o = state.orders.find(x => x.id === orderId);
+            if (!o) return;
+            o.status = 'ACTIVE_PLAN';
+            logStaffActivity('ยืนยันชำระล่วงหน้า', `คอร์ส #${o.id} (${o.customerName}) ยอด ฿${o.total}`);
+            saveState();
+            renderKitchenView();
+            showToast(`ยืนยันยอดชำระล่วงหน้าคอร์ส #${o.id} เรียบร้อยแล้ว`);
+        }
+
+        function completeCourseOrder(orderId) {
+            const o = state.orders.find(x => x.id === orderId);
+            if (!o) return;
+            o.status = 'COMPLETED';
+            logStaffActivity('ปิดคอร์สอาหาร', `คอร์ส #${o.id} (${o.customerName}) ส่งครบแล้ว`);
+            saveState();
+            renderKitchenView();
+            showToast(`ปิดคอร์ส #${o.id} เรียบร้อย`);
+        }
+
+        function printBoxLabel80mm(orderId) {
+            const o = state.orders.find(x => x.id === orderId);
+            if (!o) return;
+            const todayIso = getTodayISO();
+            const targetDate = (o.schedule && o.schedule[todayIso]) ? todayIso : Object.keys(o.schedule || {}).sort()[0];
+            const items = (o.schedule && targetDate) ? o.schedule[targetDate] : [];
+
+            const win = window.open('', '_blank', 'width=380,height=600');
+            if (!win) return;
+            win.document.write(`
+                <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>Label_${o.id}</title>
+                <style>body{width:74mm;margin:0 auto;padding:4mm;font-family:sans-serif;font-size:12px;line-height:1.4;}</style></head>
+                <body>
+                    <div style="text-align:center;font-weight:bold;border-bottom:1px dashed #000;padding-bottom:6px;">
+                        ${state.settings.orgName}<br>
+                        <span style="font-size:11px;">ใบปะหน้ากล่องอาหารเพื่อสุขภาพ</span>
+                    </div>
+                    <div style="margin:6px 0;font-weight:bold;">
+                        รหัสคอร์ส: #${o.id}<br>
+                        รอบวันที่: ${targetDate ? formatThaiDateShort(targetDate) : '-'}<br>
+                        เวลา: ${o.deliverySlot}
+                    </div>
+                    <div style="border:1px solid #000;padding:4px;margin:4px 0;">
+                        <strong>ผู้รับ:</strong> ${o.customerName} (${o.customerPhone})<br>
+                        <strong>รูปแบบ:</strong> ${o.deliveryLabel}<br>
+                        <strong>ที่อยู่:</strong> ${o.deliveryAddress}
+                    </div>
+                    <div style="margin:6px 0;border-bottom:1px dashed #000;padding-bottom:6px;">
+                        <strong>รายการอาหารวันนี้:</strong><br>
+                        ${items.map(i => `- ${i.name} x${i.qty}`).join('<br>')}
+                    </div>
+                    <div style="font-size:11px;">
+                        <strong>โภชนาการ:</strong> ${o.nutritionGoal}<br>
+                        ${o.allergy ? `<strong>*** แพ้อาหาร: ${o.allergy} ***</strong><br>` : ''}
+                        สถานะ: ชำระเงินล่วงหน้าแล้ว (${o.prepaidPlanLabel})
+                    </div>
+                    <script>window.onload=function(){window.print();window.close();}<\/script>
+                </body></html>
+            `);
+            win.document.close();
+        }
+
+        // --- ADMIN MANAGEMENT ---
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.adm-section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.adm-tab').forEach(b => {
+                b.className = 'adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border';
+            });
+            document.getElementById(`adm-sec-${tab}`)?.classList.remove('hidden');
+            const tabEl = document.getElementById(`adm-tab-${tab}`);
+            if (tabEl) tabEl.className = 'adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white';
+            renderAdminView();
+        }
+
+        function renderAdminView() {
+            // 1. Menu Table
+            const q = (document.getElementById('admin-menu-search')?.value || '').trim().toLowerCase();
+            const filtered = q ? state.menu.filter(m => m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)) : state.menu;
+            document.getElementById('admin-menu-count').innerText = `ทั้งหมด ${filtered.length} รายการ`;
+            document.getElementById('admin-menu-table').innerHTML = filtered.map(m => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3">
+                        <div class="flex items-center gap-3">
+                            <img src="${m.image}" class="w-11 h-11 rounded-xl object-cover border shrink-0">
+                            <div>
+                                <div class="font-bold text-gray-900">${m.name}</div>
+                                <div class="text-xs text-gray-500">${m.kcal || 400} kcal</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-3 text-gray-600">${m.category}</td>
+                    <td class="p-3"><span class="text-xs bg-teal-50 text-teal-800 px-2 py-0.5 rounded-md">${m.tag || '-'}</span></td>
+                    <td class="p-3 font-bold">฿${m.price}</td>
+                    <td class="p-3">
+                        <button onclick="toggleMenuAvailability('${m.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                            ${m.available ? 'พร้อมเสิร์ฟ' : 'ปิดชั่วคราว'}
+                        </button>
+                    </td>
+                    <td class="p-3 text-right whitespace-nowrap space-x-1">
+                        <button onclick="startEditMenuItem('${m.id}')" class="text-amber-600 hover:bg-amber-50 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-200"><i class="fa-solid fa-pen"></i> แก้ไข</button>
+                        <button onclick="deleteMenuItem('${m.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 2. Delivery Zones
+            document.getElementById('admin-zones-table').innerHTML = state.deliveryZones.map(z => `
+                <tr>
+                    <td class="p-3.5 font-semibold text-gray-900">${z.name}</td>
+                    <td class="p-3.5 font-bold text-teal-800">฿${z.fee} / วันจัดส่ง</td>
+                    <td class="p-3.5 text-right">
+                        <button onclick="deleteDeliveryZone('${z.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 3. Reports
+            const validOrders = state.orders.filter(o => o.status !== 'CANCELLED');
+            const monthlyOrders = validOrders.filter(o => o.prepaidPlan === 'MONTHLY_PREPAID');
+            const otherOrders = validOrders.filter(o => o.prepaidPlan !== 'MONTHLY_PREPAID');
+            document.getElementById('rep-monthly-total').innerText = `฿${monthlyOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`;
+            document.getElementById('rep-monthly-count').innerText = `${monthlyOrders.length} คอร์ส`;
+            document.getElementById('rep-permeal-total').innerText = `฿${otherOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`;
+            document.getElementById('rep-permeal-count').innerText = `${otherOrders.length} รายการ`;
+            document.getElementById('rep-grand-total').innerText = `฿${validOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`;
+            document.getElementById('rep-grand-count').innerText = `${validOrders.length} รายการ`;
+
+            document.getElementById('rep-orders-table').innerHTML = state.orders.map(o => `
+                <tr>
+                    <td class="p-3 font-bold">#${o.id}<br><span class="text-[11px] font-normal text-gray-400">${o.orderDate}</span></td>
+                    <td class="p-3">${o.customerName}<br><span class="text-[11px] text-gray-500">${o.deliveryLabel}</span></td>
+                    <td class="p-3">${o.totalDays} วัน (${o.totalMeals} กล่อง)</td>
+                    <td class="p-3">${o.prepaidPlanLabel}</td>
+                    <td class="p-3 font-bold text-teal-900">฿${o.total.toLocaleString()}</td>
+                    <td class="p-3 font-bold text-xs">${o.status}</td>
+                </tr>
+            `).join('');
+
+            // 4. Users & Logs
+            document.getElementById('admin-users-table').innerHTML = state.users.map(u => `
+                <tr>
+                    <td class="p-3 font-semibold">${u.name}</td>
+                    <td class="p-3 font-mono text-xs">${u.username}</td>
+                    <td class="p-3">${u.role === 'ADMIN' ? 'ผู้ดูแลโครงการ' : 'เจ้าหน้าที่ครัว/จัดส่ง'}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="deleteStaffUser('${u.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('admin-logs-table').innerHTML = state.auditLogs.map(l => `
+                <tr>
+                    <td class="p-3 text-xs text-gray-500">${l.timestamp}</td>
+                    <td class="p-3 font-semibold">${l.actor}</td>
+                    <td class="p-3">${l.action}</td>
+                    <td class="p-3 text-gray-600">${l.detail}</td>
+                </tr>
+            `).join('');
+
+            // 6. Executive Dashboard
+            const totalMeals = validOrders.reduce((s, o) => s + (o.totalMeals || 0), 0);
+            const delivCount = validOrders.filter(o => o.deliveryMethod === 'DELIVERY').length;
+            const delivPct = validOrders.length > 0 ? Math.round((delivCount / validOrders.length) * 100) : 0;
+            document.getElementById('exec-kpi-revenue').innerText = `฿${validOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`;
+            document.getElementById('exec-kpi-orders').innerText = `${validOrders.length} รายการ`;
+            document.getElementById('exec-kpi-meals').innerText = `${totalMeals} กล่อง`;
+            document.getElementById('exec-kpi-delivery-pct').innerText = `${delivPct}%`;
+
+            const menuSales = {};
+            validOrders.forEach(o => {
+                Object.values(o.schedule || {}).forEach(dayList => {
+                    dayList.forEach(item => {
+                        menuSales[item.name] = (menuSales[item.name] || 0) + item.qty;
+                    });
+                });
+            });
+            const top10 = Object.entries(menuSales).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            document.getElementById('exec-top-menu-list').innerHTML = top10.length === 0
+                ? `<p class="text-xs text-gray-400">ยังไม่มีข้อมูลยอดขาย</p>`
+                : top10.map(([name, qty], idx) => `
+                    <div class="flex justify-between items-center text-xs sm:text-sm border-b pb-1.5">
+                        <span><strong>#${idx + 1}</strong> ${name}</span>
+                        <span class="font-bold text-teal-800">${qty} กล่อง</span>
+                    </div>
+                `).join('');
+
+            const planGroups = {};
+            validOrders.forEach(o => {
+                planGroups[o.prepaidPlanLabel] = (planGroups[o.prepaidPlanLabel] || 0) + o.total;
+            });
+            document.getElementById('exec-payment-breakdown').innerHTML = Object.keys(planGroups).length === 0
+                ? `<p class="text-xs text-gray-400">ยังไม่มีข้อมูลการชำระเงิน</p>`
+                : Object.entries(planGroups).map(([label, amt]) => `
+                    <div class="p-3 rounded-xl bg-gray-50 border flex justify-between items-center text-xs sm:text-sm">
+                        <span class="font-semibold text-gray-800">${label}</span>
+                        <span class="font-bold text-emerald-700">฿${amt.toLocaleString()}</span>
+                    </div>
+                `).join('');
+        }
+
+        // Menu CRUD
+        let uploadedMenuBase64 = '';
+        function handleMenuImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 320;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+                    else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    uploadedMenuBase64 = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('menu-image-preview').src = uploadedMenuBase64;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function previewMenuImageUrl(url) {
+            if (url.trim()) {
+                uploadedMenuBase64 = '';
+                document.getElementById('menu-image-preview').src = url.trim();
+            }
+        }
+
+        function startEditMenuItem(id) {
+            const m = state.menu.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('edit-menu-id').value = m.id;
+            document.getElementById('new-menu-name').value = m.name;
+            document.getElementById('new-menu-cat').value = m.category;
+            document.getElementById('new-menu-price').value = m.price;
+            document.getElementById('new-menu-tag').value = m.tag || '';
+            document.getElementById('new-menu-kcal').value = m.kcal || 400;
+            document.getElementById('new-menu-desc').value = m.desc || '';
+            document.getElementById('menu-image-preview').src = m.image;
+            document.getElementById('save-menu-btn').innerHTML = `<i class="fa-solid fa-save mr-1"></i> บันทึกการแก้ไข`;
+            document.getElementById('cancel-edit-menu-btn').classList.remove('hidden');
+            document.getElementById('adm-sec-menu').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelEditMenu() {
+            document.getElementById('edit-menu-id').value = '';
+            document.getElementById('new-menu-name').value = '';
+            document.getElementById('new-menu-price').value = '';
+            document.getElementById('new-menu-tag').value = '';
+            document.getElementById('new-menu-kcal').value = '';
+            document.getElementById('new-menu-desc').value = '';
+            document.getElementById('new-menu-image').value = '';
+            uploadedMenuBase64 = '';
+            document.getElementById('save-menu-btn').innerHTML = `<i class="fa-solid fa-plus mr-1"></i> บันทึกเพิ่มเมนู`;
+            document.getElementById('cancel-edit-menu-btn').classList.add('hidden');
+        }
+
+        function saveMenuItem() {
+            const editId = document.getElementById('edit-menu-id').value;
+            const name = document.getElementById('new-menu-name').value.trim();
+            const category = document.getElementById('new-menu-cat').value;
+            const price = parseFloat(document.getElementById('new-menu-price').value);
+            const tag = document.getElementById('new-menu-tag').value.trim();
+            const kcal = parseInt(document.getElementById('new-menu-kcal').value, 10) || 400;
+            const desc = document.getElementById('new-menu-desc').value.trim();
+            const imgUrl = document.getElementById('new-menu-image').value.trim();
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อเมนูและราคาให้ถูกต้อง');
+                return;
+            }
+            const finalImg = uploadedMenuBase64 || imgUrl || IMG_GRILL_CHICKEN;
+
+            if (editId) {
+                const m = state.menu.find(x => x.id === editId);
+                if (m) {
+                    Object.assign(m, { name, category, price, tag: tag || category, kcal, desc: desc || m.desc, image: finalImg });
+                    logStaffActivity('แก้ไขเมนูอาหาร', `${name} (฿${price})`);
+                }
+            } else {
+                state.menu.push({
+                    id: 'M' + Date.now().toString().slice(-4),
+                    name, category, price, tag: tag || category, kcal,
+                    desc: desc || `${name} ปรุงสดใหม่ตามมาตรฐานโภชนาการ`,
+                    image: finalImg, available: true
+                });
+                logStaffActivity('เพิ่มเมนูอาหาร', `${name} (฿${price})`);
+            }
+            cancelEditMenu();
+            saveState();
+            renderAdminView();
+            renderCustomerView();
+            showToast('บันทึกข้อมูลเมนูอาหารเรียบร้อย');
+        }
+
+        function toggleMenuAvailability(id) {
+            const m = state.menu.find(x => x.id === id);
+            if (m) { m.available = !m.available; saveState(); renderAdminView(); }
+        }
+
+        function deleteMenuItem(id) {
+            state.menu = state.menu.filter(x => x.id !== id);
+            saveState();
+            renderAdminView();
+            showToast('ลบเมนูอาหารแล้ว');
+        }
+
+        function importStandard92Menu() {
+            const existing = new Set(state.menu.map(m => m.name.trim()));
+            let added = 0;
+            DEFAULT_MENU.forEach(item => {
+                if (!existing.has(item.name.trim())) {
+                    state.menu.push({ ...item, id: 'M' + Date.now().toString().slice(-4) + Math.floor(Math.random() * 99) });
+                    added++;
+                }
+            });
+            saveState();
+            renderAdminView();
+            renderCustomerView();
+            showToast(added > 0 ? `เพิ่มเมนูอาหารใหม่ ${added} รายการเรียบร้อย` : 'มีรายการอาหารครบทั้ง 92 เมนูอยู่แล้ว');
+        }
+
+        // Delivery Zones CRUD
+        function addDeliveryZone() {
+            const name = document.getElementById('new-zone-name').value.trim();
+            const fee = parseFloat(document.getElementById('new-zone-fee').value);
+            if (!name || isNaN(fee) || fee < 0) {
+                showToast('กรุณากรอกชื่อโซนระยะทางและค่าจัดส่งให้ถูกต้อง');
+                return;
+            }
+            state.deliveryZones.push({ id: 'Z' + Date.now().toString().slice(-3), name, fee });
+            document.getElementById('new-zone-name').value = '';
+            document.getElementById('new-zone-fee').value = '';
+            saveState();
+            renderAdminView();
+            showToast('เพิ่มโซนระยะทางจัดส่งเรียบร้อย');
+        }
+
+        function deleteDeliveryZone(id) {
+            state.deliveryZones = state.deliveryZones.filter(z => z.id !== id);
+            saveState();
+            renderAdminView();
+            showToast('ลบโซนจัดส่งแล้ว');
+        }
+
+        // Users & Settings
+        function saveStaffUser() {
+            const name = document.getElementById('new-user-name').value.trim();
+            const username = document.getElementById('new-user-username').value.trim();
+            const pin = document.getElementById('new-user-pin').value.trim();
+            const role = document.getElementById('new-user-role').value;
+            if (!name || !username || !pin) { showToast('กรุณากรอกข้อมูลเจ้าหน้าที่ให้ครบ'); return; }
+            state.users.push({ id: 'U' + Date.now().toString().slice(-3), name, username, pin, role });
+            document.getElementById('new-user-name').value = '';
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-pin').value = '';
+            saveState();
+            renderAdminView();
+            showToast('สร้างบัญชีเจ้าหน้าที่เรียบร้อย');
+        }
+
+        function deleteStaffUser(id) {
+            if (state.users.length <= 1) return;
+            state.users = state.users.filter(u => u.id !== id);
+            saveState();
+            renderAdminView();
+        }
+
+        function saveSettings() {
+            state.settings.orgName = document.getElementById('set-org-name').value.trim() || DEFAULT_SETTINGS.orgName;
+            state.settings.callCenter = document.getElementById('set-call-center').value.trim() || DEFAULT_SETTINGS.callCenter;
+            state.settings.pickupLocation = document.getElementById('set-pickup-location').value.trim() || DEFAULT_SETTINGS.pickupLocation;
+            state.settings.promptpayId = document.getElementById('set-promptpay-id').value.trim() || DEFAULT_SETTINGS.promptpayId;
+            state.settings.monthlyDiscountPct = parseFloat(document.getElementById('set-monthly-discount').value) || 0;
+            state.settings.weeklyDiscountPct = parseFloat(document.getElementById('set-weekly-discount').value) || 0;
+            const newPin = document.getElementById('set-staff-pin').value.trim();
+            if (newPin) state.settings.staffPin = newPin;
+            state.settings.firebaseDbUrl = document.getElementById('set-firebase-url').value.trim();
+            saveState();
+            applySettingsToUI();
+            initFirebaseSync();
+            showToast('บันทึกการตั้งค่าโครงการเรียบร้อย');
+        }
+
+        function exportOrdersCSV() {
+            const headers = ['รหัสคอร์ส', 'วันที่สั่ง', 'ลูกค้า', 'เบอร์โทร', 'การรับอาหาร', 'จำนวนวัน', 'จำนวนกล่อง', 'แพ็กเกจชำระเงิน', 'ยอดสุทธิ', 'สถานะ'];
+            const rows = state.orders.map(o => [
+                o.id, o.orderDate, `"${o.customerName}"`, `"${o.customerPhone}"`, `"${o.deliveryLabel}"`,
+                o.totalDays, o.totalMeals, `"${o.prepaidPlanLabel}"`, o.total, o.status
+            ]);
+            const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `CC_Nutrition_Report_${getTodayISO()}.csv`;
+            a.click();
+        }
+
+        function exportFullDatabaseBackup() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `CC_Nutrition_Backup_${getTodayISO()}.json`;
+            a.click();
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem('cc_pos_settings');
+            localStorage.removeItem('cc_pos_zones');
+            localStorage.removeItem('cc_pos_menu');
+            localStorage.removeItem('cc_pos_orders');
+            localStorage.removeItem('cc_pos_users');
+            localStorage.removeItem('cc_pos_audit_logs');
+            localStorage.removeItem('cc_pos_draft_schedule');
+            location.reload();
+        }
+
+        // --- PROMPTPAY & TOAST UTILITIES ---
+        function generatePromptPayPayload(targetId, amount) {
+            const cleanId = targetId.replace(/[^0-9]/g, '');
+            let formattedId = cleanId;
+            let subTag = '01';
+            if (cleanId.length === 10 && cleanId.startsWith('0')) {
+                formattedId = '0066' + cleanId.substring(1);
+                subTag = '01';
+            } else if (cleanId.length === 13) {
+                subTag = '02';
+            }
+            const f = (tag, val) => tag + String(val.length).padStart(2, '0') + val;
+            const merchantInfo = f('00', 'A000000677010111') + f(subTag, formattedId);
+            const amountStr = Number(amount).toFixed(2);
+            let payload = f('00', '01') + f('01', '12') + f('29', merchantInfo) + f('53', '764') + f('54', amountStr) + f('58', 'TH') + '6304';
+            let crc = 0xFFFF;
+            for (let i = 0; i < payload.length; i++) {
+                crc ^= payload.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                }
+            }
+            return payload + (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').innerText = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+    </script>
+</body>
+</html>
