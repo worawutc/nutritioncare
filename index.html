@@ -1594,7 +1594,7 @@
                 id: `D_${daysKey.replace(/,/g, '_')}_${String(idx + 1).padStart(2, '0')}`,
                 name: item[0],
                 category: item[1],
-                price: item[2],
+                price: item[2] > 0 ? item[2] : 100,
                 image: item[3],
                 tag: `เมนูประจำวัน • ${item[1]}`,
                 kcal: item[4] || 400,
@@ -1650,7 +1650,7 @@
         let state = {
             settings: { ...DEFAULT_SETTINGS, ...safeLoadJSON('cc_pos_settings', {}) },
             deliveryZones: safeLoadJSON('cc_pos_zones', DEFAULT_DELIVERY_ZONES),
-            menu: safeLoadJSON('cc_pos_menu', DEFAULT_MENU),
+            menu: safeLoadJSON('cc_pos_menu', DEFAULT_MENU).map(m => (!m.price || Number(m.price) <= 0) ? { ...m, price: 100 } : m),
             orders: safeLoadJSON('cc_pos_orders', []),
             users: safeLoadJSON('cc_pos_users', DEFAULT_USERS),
             auditLogs: safeLoadJSON('cc_pos_audit_logs', []),
@@ -1722,7 +1722,7 @@
                     if (!data) { saveState(true); return; }
                     if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
                     if (data.deliveryZones) state.deliveryZones = data.deliveryZones;
-                    if (data.menu) state.menu = data.menu;
+                    if (data.menu) state.menu = data.menu.map(m => (!m.price || Number(m.price) <= 0) ? { ...m, price: 100 } : m);
                     if (data.orders) state.orders = data.orders;
                     if (data.users) state.users = data.users;
                     if (data.auditLogs) state.auditLogs = data.auditLogs;
@@ -2902,17 +2902,21 @@
                 const prev = existingMap.get(key);
                 if (prev) {
                     existingMap.delete(key);
-                    return { ...defItem, price: prev.price, available: prev.available };
+                    const finalPrice = (prev.price && Number(prev.price) > 0) ? prev.price : 100;
+                    return { ...defItem, price: finalPrice, available: prev.available };
                 }
                 return { ...defItem };
             });
-            existingMap.forEach(customItem => mergedMenu.push(customItem));
+            existingMap.forEach(customItem => {
+                const finalPrice = (customItem.price && Number(customItem.price) > 0) ? customItem.price : 100;
+                mergedMenu.push({ ...customItem, price: finalPrice });
+            });
             state.menu = mergedMenu;
-            logStaffActivity('อัปเดตฐานข้อมูลเมนู', 'อัปเดตเมนูประจำวัน 1-31 (รวมวันที่ 1, 16) และเมนู P03 ลงฐานข้อมูล');
+            logStaffActivity('อัปเดตฐานข้อมูลเมนู', 'อัปเดตเมนูประจำวัน 1-31 (กำหนดราคา 100 บาท) และเมนู P03 ลงฐานข้อมูล');
             saveState(true);
             renderAdminView();
             renderCustomerView();
-            showToast('อัปเดตเมนูวันที่ 1, 16 และครบทั้ง 31 วันลงฐานข้อมูลเรียบร้อยแล้ว!');
+            showToast('อัปเดตเมนูทั้งหมดและกำหนดราคา 100 บาทลงฐานข้อมูลเรียบร้อยแล้ว!');
         }
 
         // Delivery Zones CRUD
