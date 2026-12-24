@@ -161,15 +161,40 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Step 1.5: Therapeutic Diet / Formula Selector (ปรับสูตรอาหารเฉพาะบุคคล) -->
+                <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-emerald-950">
+                            <i class="fa-solid fa-sliders text-emerald-600 mr-1"></i>เลือกรูปแบบการปรุง / สูตรโภชนาการสำหรับเมนูที่จะกดเพิ่ม:
+                        </span>
+                        <span class="text-[11px] text-emerald-700 font-medium">* เลือกสูตรก่อนกด "+ เพิ่มลงวันนี้" ได้ทันที</span>
+                    </div>
+                    <div id="diet-formula-selector" class="flex items-center gap-1.5 flex-wrap"></div>
+                </div>
             </div>
 
-            <!-- Step 2: Category Tabs & Search -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div id="customer-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
-                <div class="relative sm:w-64 shrink-0">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                    <input type="text" id="customer-menu-search" oninput="renderCustomerView()" placeholder="ค้นหาเมนูอาหารสุขภาพ..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-teal-600">
+            <!-- Step 2: Source Switcher (เมนูประจำวัน vs เมนูพิเศษ P03) + Category Tabs & Search -->
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button id="src-tab-DAILY" onclick="selectMenuSource('DAILY')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-800 text-white shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-calendar-day text-emerald-300"></i>
+                            <span>เมนูอาหารประจำวัน (<span id="daily-day-name-badge">วันพฤหัสบดี</span>)</span>
+                        </button>
+                        <button id="src-tab-P03" onclick="selectMenuSource('P03')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-bowl-food text-amber-600"></i>
+                            <span>อาหารพิเศษ / เมนูสั่งเพิ่ม (P03)</span>
+                        </button>
+                    </div>
+                    <div class="relative w-full sm:w-64 shrink-0">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="customer-menu-search" oninput="renderCustomerView()" placeholder="ค้นหาชื่อเมนูอาหาร..." class="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-teal-600">
+                    </div>
                 </div>
+
+                <!-- Sub-category / Meal Period Tabs -->
+                <div id="customer-category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
             </div>
 
             <!-- Menu Grid -->
@@ -253,7 +278,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="font-bold text-lg sm:text-xl text-gray-900">จัดการโครงการอาหารเพื่อการดูแลโภชนาการ (CC)</h2>
-                    <p class="text-xs text-gray-500">ปรับแก้รายการเมนูอาหารทั้ง 92 รายการ ตั้งค่าโซนค่าจัดส่งตามระยะทาง แพ็กเกจชำระล่วงหน้า และดูรายงานผู้บริหาร</p>
+                    <p class="text-xs text-gray-500">ปรับแก้รายการเมนูอาหารทั้งประจำวันและเมนู P03 ตั้งค่าโซนค่าจัดส่งตามระยะทาง แพ็กเกจชำระล่วงหน้า และดูรายงานผู้บริหาร</p>
                 </div>
                 <button onclick="logoutStaffMode()" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-xs font-bold">
                     <i class="fa-solid fa-lock mr-1"></i> ล็อกหน้าจอเจ้าหน้าที่
@@ -278,15 +303,62 @@
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
                         <input type="text" id="new-menu-name" placeholder="ชื่อเมนูอาหาร *" class="sm:col-span-2 border rounded-xl px-3 py-2">
                         <select id="new-menu-cat" class="border rounded-xl px-3 py-2 bg-white">
-                            <option value="อาหารจานเดียว">อาหารจานเดียว</option>
-                            <option value="เมนูกับข้าว">เมนูกับข้าว</option>
-                            <option value="โจ๊ก/ข้าวต้ม">โจ๊ก/ข้าวต้ม</option>
-                            <option value="อาหารว่าง / ขนมหวาน">อาหารว่าง / ขนมหวาน</option>
-                            <option value="เครื่องดื่ม">เครื่องดื่ม</option>
+                            <option value="อาหารจานเดียว">อาหารจานเดียว (P03)</option>
+                            <option value="เมนูกับข้าว">เมนูกับข้าว (P03)</option>
+                            <option value="โจ๊ก/ข้าวต้ม">โจ๊ก/ข้าวต้ม (P03)</option>
+                            <option value="อาหารว่าง / ขนมหวาน">อาหารว่าง / ขนมหวาน (P03)</option>
+                            <option value="เครื่องดื่ม">เครื่องดื่ม (P03)</option>
+                            <option value="เมนูประจำวัน-เช้า">เมนูประจำวัน (มื้อเช้า)</option>
+                            <option value="เมนูประจำวัน-กลางวัน">เมนูประจำวัน (มื้อกลางวัน)</option>
+                            <option value="เมนูประจำวัน-เย็น">เมนูประจำวัน (มื้อเย็น)</option>
                         </select>
-                        <input type="number" id="new-menu-price" placeholder="ราคา (บาท) *" class="border rounded-xl px-3 py-2">
+                        <input type="number" id="new-menu-price" min="0" placeholder="ราคา (บาท) หรือใส่ 0 หากยังไม่กำหนด" class="border rounded-xl px-3 py-2">
                         <input type="text" id="new-menu-tag" placeholder="ป้ายกำกับ (เช่น โปรตีนสูง, ไขมันต่ำ)" class="border rounded-xl px-3 py-2">
-                        <input type="number" id="new-menu-kcal" placeholder="พลังงาน (kcal เช่น 420)" class="border rounded-xl px-3 py-2">
+                        <select id="new-menu-day-of-week" class="border rounded-xl px-3 py-2 bg-white">
+                            <option value="ALL">แสดงทุกวัน (เมนูสั่งเพิ่ม P03)</option>
+                            <optgroup label="ประจำวันในสัปดาห์ (จันทร์ - อาทิตย์)">
+                                <option value="1">เฉพาะวันจันทร์ (Mon)</option>
+                                <option value="2">เฉพาะวันอังคาร (Tue)</option>
+                                <option value="3">เฉพาะวันพุธ (Wed)</option>
+                                <option value="4">เฉพาะวันพฤหัสบดี (Thu)</option>
+                                <option value="5">เฉพาะวันศุกร์ (Fri)</option>
+                                <option value="6">เฉพาะวันเสาร์ (Sat)</option>
+                                <option value="0">เฉพาะวันอาทิตย์ (Sun)</option>
+                            </optgroup>
+                            <optgroup label="ประจำวันที่ของเดือน (วันที่ 1 - 31)">
+                                <option value="DOM_1">วันที่ 1 ของเดือน</option>
+                                <option value="DOM_2">วันที่ 2 ของเดือน</option>
+                                <option value="DOM_3">วันที่ 3 ของเดือน</option>
+                                <option value="DOM_4">วันที่ 4 ของเดือน</option>
+                                <option value="DOM_5">วันที่ 5 ของเดือน</option>
+                                <option value="DOM_6">วันที่ 6 ของเดือน</option>
+                                <option value="DOM_7">วันที่ 7 ของเดือน</option>
+                                <option value="DOM_8">วันที่ 8 ของเดือน</option>
+                                <option value="DOM_9">วันที่ 9 ของเดือน</option>
+                                <option value="DOM_10">วันที่ 10 ของเดือน</option>
+                                <option value="DOM_11">วันที่ 11 ของเดือน</option>
+                                <option value="DOM_12">วันที่ 12 ของเดือน</option>
+                                <option value="DOM_13">วันที่ 13 ของเดือน</option>
+                                <option value="DOM_14">วันที่ 14 ของเดือน</option>
+                                <option value="DOM_15">วันที่ 15 ของเดือน</option>
+                                <option value="DOM_16">วันที่ 16 ของเดือน</option>
+                                <option value="DOM_17">วันที่ 17 ของเดือน</option>
+                                <option value="DOM_18">วันที่ 18 ของเดือน</option>
+                                <option value="DOM_19">วันที่ 19 ของเดือน</option>
+                                <option value="DOM_20">วันที่ 20 ของเดือน</option>
+                                <option value="DOM_21">วันที่ 21 ของเดือน</option>
+                                <option value="DOM_22">วันที่ 22 ของเดือน</option>
+                                <option value="DOM_23">วันที่ 23 ของเดือน</option>
+                                <option value="DOM_24">วันที่ 24 ของเดือน</option>
+                                <option value="DOM_25">วันที่ 25 ของเดือน</option>
+                                <option value="DOM_26">วันที่ 26 ของเดือน</option>
+                                <option value="DOM_27">วันที่ 27 ของเดือน</option>
+                                <option value="DOM_28">วันที่ 28 ของเดือน</option>
+                                <option value="DOM_29">วันที่ 29 ของเดือน</option>
+                                <option value="DOM_30">วันที่ 30 ของเดือน</option>
+                                <option value="DOM_31">วันที่ 31 ของเดือน</option>
+                            </optgroup>
+                        </select>
                         <input type="text" id="new-menu-desc" placeholder="คำอธิบายเมนู / จุดเด่นทางโภชนาการ" class="sm:col-span-2 border rounded-xl px-3 py-2">
                     </div>
 
@@ -312,8 +384,8 @@
                         <button id="cancel-edit-menu-btn" onclick="cancelEditMenu()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
                             ยกเลิกการแก้ไข
                         </button>
-                        <button onclick="importStandard92Menu()" class="ml-auto bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm transition">
-                            <i class="fa-solid fa-cloud-arrow-down mr-1"></i> คืนค่ารายการอาหารมาตรฐาน (92 เมนู)
+                        <button onclick="syncAllStandardMenusToDb()" class="ml-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm shadow-sm transition">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> อัปเดตเมนูมาตรฐาน 31 วัน + P03 ลงฐานข้อมูล
                         </button>
                     </div>
                 </div>
@@ -324,7 +396,7 @@
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
                         <input type="text" id="admin-menu-search" oninput="renderAdminView()" placeholder="ค้นหาเมนูอาหาร (ชื่อเมนู, หมวดหมู่, ป้ายกำกับ)..." class="w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:border-teal-600">
                     </div>
-                    <span id="admin-menu-count" class="text-xs font-semibold text-gray-500 px-2">ทั้งหมด 92 รายการ</span>
+                    <span id="admin-menu-count" class="text-xs font-semibold text-gray-500 px-2">ทั้งหมด 0 รายการ</span>
                 </div>
 
                 <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
@@ -431,9 +503,6 @@
                     <div class="flex items-center gap-2">
                         <button id="save-user-btn" onclick="saveStaffUser()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-sm transition">
                             <i class="fa-solid fa-plus mr-1"></i> สร้างบัญชีเจ้าหน้าที่
-                        </button>
-                        <button id="cancel-edit-user-btn" onclick="cancelEditStaffUser()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
-                            ยกเลิก
                         </button>
                     </div>
                 </div>
@@ -849,10 +918,9 @@
         </div>
     </div>
 
-    <div id="thermal-print-area" class="hidden"></div>
-
+    <!-- Toast Notification -->
     <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl z-50 text-sm font-medium flex items-center gap-2.5">
-        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <i class="fa-solid fa-circle-info text-teal-400"></i>
         <span id="toast-message">แจ้งเตือน</span>
     </div>
 
@@ -863,19 +931,19 @@
         const DEFAULT_SETTINGS = {
             orgName: 'โครงการบริการอาหารเพื่อการดูแลโภชนาการ (CC)',
             callCenter: '02-839-6565',
-            pickupLocation: 'จุดรับอาหารโครงการโภชนาการ (CC) ชั้น 1 อาคารโภชนาการโรงพยาบาล',
+            pickupLocation: 'จุดบริการอาหารโครงการ CC ชั้น 1 อาคารโภชนาการ',
             promptpayId: '0994000158378',
             monthlyDiscountPct: 10,
             weeklyDiscountPct: 5,
             staffPin: '1234',
-            firebaseDbUrl: ''
+            firebaseDbUrl: 'https://cc-nutrition-pos-default-rtdb.asia-southeast1.firebasedatabase.app'
         };
 
         const DEFAULT_DELIVERY_ZONES = [
             { id: 'Z1', name: 'โซน 1: ระยะทางไม่เกิน 5 กม. รอบโรงพยาบาล', fee: 30 },
-            { id: 'Z2', name: 'โซน 2: ระยะทาง 5.1 - 10 กม.', fee: 50 },
-            { id: 'Z3', name: 'โซน 3: ระยะทาง 10.1 - 15 กม.', fee: 80 },
-            { id: 'Z4', name: 'โซน 4: ระยะทาง 15.1 - 25 กม. (รถควบคุมอุณหภูมิ)', fee: 120 }
+            { id: 'Z2', name: 'โซน 2: ระยะทาง 5 - 10 กม.', fee: 50 },
+            { id: 'Z3', name: 'โซน 3: ระยะทาง 10 - 20 กม.', fee: 80 },
+            { id: 'Z4', name: 'โซน 4: ปริมณฑล / ระยะทางเกิน 20 กม.', fee: 120 }
         ];
 
         const DEFAULT_USERS = [
@@ -897,7 +965,7 @@
         const IMG_DESSERT = 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80';
         const IMG_DRINK = 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80';
 
-        // Complete 92 Menu Items from Hospital Menu Sheet
+        // Complete 92 Menu Items from Hospital Menu Sheet (P03)
         const RAW_MENU_ITEMS = [
             // หมวด 1: อาหารจานเดียว (29 รายการ)
             ['ข้าว+หมูกระเทียม', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'ปรุงสด • คุมโซเดียม', 460],
@@ -1005,17 +1073,565 @@
             ['น้ำข้าวโพด (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'กากใยธรรมชาติ • หวานน้อย', 150]
         ];
 
-        const DEFAULT_MENU = RAW_MENU_ITEMS.map((item, idx) => ({
-            id: 'M' + String(idx + 1).padStart(3, '0'),
-            name: item[0],
-            category: item[1],
-            price: item[2],
-            image: item[3],
-            tag: item[4],
-            kcal: item[5] || 400,
-            desc: `${item[0]} (${item[1]}) ปรุงสดใหม่ ควบคุมปริมาณโซเดียมและไขมันตามมาตรฐานโภชนาการ`,
-            available: true
-        }));
+        // เมนูอาหารประจำวันตามตารางไฟล์ เมนูอาหารประจำวัน_5.xlsx (แยกเป็นรายเมนู ไม่จัดชุด)
+        const DAILY_CYCLE_2_TO_31 = {
+            // วันที่ 1, 16
+            '1,16': [
+                ['ข้าวยำไก่แซ่บ', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 440],
+                ['ข้าว+ไก่สับผัดขิง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าว+ผัดคะน้าหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 430],
+                ['ข้าว+ผัดเห็ดชิเมจิหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+ผัดผักสามสหาย', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ข้าว+ผัดเปรี้ยวหวานไก่ชิ้น', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 450],
+                ['ข้าว+ผัดเห็ดนางฟ้าหมูชิ้น', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ไก่สับผัดขิง', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['ผัดเห็ดชิเมจิหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ยำไข่ต้มหมูสับใส่พริก', 'กับข้าว', 0, IMG_SOUP, 250],
+                ['ผัดผักสามสหาย', 'กับข้าว', 0, IMG_VEG_STIR, 160],
+                ['ยำไก่แซ่บ', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 240],
+                ['เกาเหลาหมูสับปลาเส้น', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['ผัดเปรี้ยวหวานไก่ชิ้น', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 250],
+                ['ผัดเห็ดนางฟ้าหมูชิ้น', 'กับข้าว', 0, IMG_VEG_STIR, 220],
+                ['แกงจืดกระดูกหมูอ่อนเยื่อไผ่', 'กับข้าว', 0, IMG_SOUP, 210],
+                ['แกงส้มผักรวมกุ้ง', 'กับข้าว', 0, IMG_TOMYUM, 160],
+                ['ซุปฟักทอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปแครอท', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปงาดำ', 'ซุป', 0, IMG_SOUP, 180],
+                ['มันต้มขิง (ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['เต้าทึงน้ำลำไย(ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 210],
+                ['เต้าทึงลำไยนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['กล้วยต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['น้ำมะลิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำเก๊กฮวย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 2, 17
+            '2,17': [
+                ['เส้นใหญ่ราดหน้าหมูชิ้น', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 450],
+                ['ข้าว+ไส้กรอกน้ำแดง', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 460],
+                ['ข้าว+ถั่วลันเตาผัดน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดถั่วงอกเต้าหู้เหลือง', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ข้าว+เห็ดแชมปิญองผัดต้นหอม', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ถั่วฝักยาวผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+ปลานิลทอดผัดคื่นฉ่าย', 'อาหารจานเดียว', 0, IMG_FISH, 440],
+                ['ข้าว+หมูสับอบ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าวต้มไก่ปั้นก้อน', 'โจ๊ก', 0, IMG_PORRIDGE, 290],
+                ['น้ำพริกกะปิ+ผักต้ม', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['ไส้กรอกน้ำแดง', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 260],
+                ['ถั่วลันเตาผัดน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ผัดถั่วงอกเต้าหู้เหลือง', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['ยำกุนเชียง', 'กับข้าว', 0, IMG_GARLIC_PORK, 270],
+                ['เห็ดแชมปิญองผัดต้นหอม', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['แกงจืดดอกไม้จีนหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ถั่วฝักยาวผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ปลานิลทอดผัดคื่นฉ่าย', 'กับข้าว', 0, IMG_FISH, 250],
+                ['หมูสับอบ', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['แกงจืดมะระกระดูกหมูอ่อน', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['ซุปมันฝรั่ง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปมันม่วง', 'ซุป', 0, IMG_SOUP, 155],
+                ['ซุปมันเทศ', 'ซุป', 0, IMG_SOUP, 160],
+                ['มันต้มขิง (ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['บวดข้าวโพด(ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['มันม่วงต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 150],
+                ['เผือก+ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 160],
+                ['น้ำมะลิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำจับเลี้ยง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 3, 18
+            '3,18': [
+                ['ข้าวมันไก่+น้ำซุป', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 480],
+                ['ข้าว+หมูสับรวนซีอิ๊ว', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 430],
+                ['ข้าว+มะละกอผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดดอกกะหล่ำกุ้ง', 'อาหารจานเดียว', 0, IMG_SHRIMP, 410],
+                ['ข้าว+คั่วกลิ้งหมูสับ', 'อาหารจานเดียว', 0, IMG_BASIL, 450],
+                ['ข้าว+ผัดกะหล่ำปลีหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+กุ้งผัดต้นหอม', 'อาหารจานเดียว', 0, IMG_SHRIMP, 410],
+                ['ข้าว+หมูทอดชาววัง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 480],
+                ['ข้าว+ดอกหอมผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['โจ๊กหมูรวนเห็ดหอม', 'โจ๊ก', 0, IMG_PORRIDGE, 290],
+                ['หมูสับรวนซีอิ๊ว', 'กับข้าว', 0, IMG_GARLIC_PORK, 230],
+                ['มะละกอผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['แกงจืดผักกาดขาวลูกชิ้นปลา', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ผัดดอกกะหล่ำกุ้ง', 'กับข้าว', 0, IMG_SHRIMP, 210],
+                ['เต้าหู้ขาวแผ่นทรงเครื่องเห็ดหอม', 'กับข้าว', 0, IMG_VEG_STIR, 220],
+                ['แกงจืดฟักไก่ปั้นก้อน', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ไก่จ๊อทอด', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 280],
+                ['คั่วกลิ้งหมูสับ', 'กับข้าว', 0, IMG_BASIL, 250],
+                ['ปลากะพงนึ่งซีอิ๊ว', 'กับข้าว', 0, IMG_FISH, 210],
+                ['ผัดกะหล่ำปลีหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 220],
+                ['กุ้งผัดต้นหอม', 'กับข้าว', 0, IMG_SHRIMP, 210],
+                ['หมูทอดชาววัง', 'กับข้าว', 0, IMG_GARLIC_PORK, 310],
+                ['ดอกหอมผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดแตงกวายัดไส้หมูสับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ไข่พะโล้ปีกบนไก่', 'กับข้าว', 0, IMG_SOUP, 290],
+                ['ซุปเผือก', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปมะเขือเทศ', 'ซุป', 0, IMG_SOUP, 130],
+                ['ซุปมันฝรั่ง', 'ซุป', 0, IMG_SOUP, 150],
+                ['มันต้มขิง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['วุ้นอัญชันกะทิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['ลูกเดือยต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูมขิงสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำอัญชันใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 4, 19
+            '4,19': [
+                ['ผัดไทยกุ้งสด', 'อาหารจานเดียว', 0, IMG_SHRIMP, 480],
+                ['ข้าว+ไก่หวาน', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 450],
+                ['ข้าว+สะโพกไก่ย่าง', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 440],
+                ['ข้าว+ผัดมะเขือหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+เห็ดออริจิผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+บล็อคโคลี่เห็ดแชมปิญอง', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ต้มยำกระดูกหมูอ่อน', 'กับข้าว', 0, IMG_TOMYUM, 230],
+                ['ผัดกวางตุ้งเห็ดหอมน้ำแดง', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['เกาเหลาหมูสับปลาเส้น', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['ผัดบล็อคโคลี่เห็ดแชมปิญอง', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['ไข่ตุ๋นทรงเครื่อง', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['แกงจืดน้ำเต้าหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ฟองเต้าหู้ข้าวโพดทอด (น้ำจิ้มมะขาม)', 'กับข้าว', 0, IMG_VEG_STIR, 260],
+                ['สะโพกไก่ย่าง', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 240],
+                ['ผัดมะเขือยาวหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 220],
+                ['เห็ดออริจิผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดผัดกาดขาวลูกชิ้นหมู', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ซุปผักโขม', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปฟักทอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปดอกกะหล่ำ', 'ซุป', 0, IMG_SOUP, 140],
+                ['กล้วยต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['เฉาก๊วยแปะก๊วยในน้ำเชื่อม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['มันม่วง+ข้าวโพดต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 170],
+                ['น้ำรากบัว', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะลิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 5, 20
+            '5,20': [
+                ['ข้าวผัดอเมริกัน', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 510],
+                ['ข้าว+ผัดดอกกะหล่ำหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+เห็ดหูหนูผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+หมูสับผัดซอสมะเขือเทศ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 440],
+                ['ข้าว+ผัดสายบัวไก่สับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+สะโพกไก่นึ่งสมุนไพร', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 400],
+                ['น้ำพริกหมูสับ+ไข่ต้ม+ผักสด', 'กับข้าว', 0, IMG_VEG_STIR, 230],
+                ['ผัดดอกกะหล่ำหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดสาหร่ายไก่สับ', 'กับข้าว', 0, IMG_SOUP, 160],
+                ['ไก่นึ่งซีอิ๊วเห็ดหอม', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 220],
+                ['เห็ดหูหนูผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['หมูสับผัดซอสมะเขือเทศ', 'กับข้าว', 0, IMG_GARLIC_PORK, 240],
+                ['เห็ดเข็มทองผัดน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 160],
+                ['ปีกบนไก่ทอด', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 290],
+                ['ผัดสายบัวไก่สับ', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['สะโพกไก่นึ่งสมุนไพร', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 210],
+                ['แกงจืดเห็ดเข็มทองรากบัวหมูสับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ซุปเห็ดเข็มทอง', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปมันฝรั่ง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปแครอท', 'ซุป', 0, IMG_SOUP, 140],
+                ['บวดข้าวโพด(ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['เผือก+มันต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 160],
+                ['บวดฟักทอง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['ฟักทองนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 210],
+                ['ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำเก๊กฮวย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 6, 21
+            '6,21': [
+                ['สุกี้น้ำรวมมิตร (หมู ,กุ้ง)', 'อาหารจานเดียว', 0, IMG_TOMYUM, 420],
+                ['ข้าว+ผัดผักบุ้ง', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ข้าว+ผัดเห็ดชิเมจิหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+ไก่ทอดผัดพริกสามสี', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 460],
+                ['ข้าว+ปลานิลย่างเทอริยากิ', 'อาหารจานเดียว', 0, IMG_FISH, 430],
+                ['ข้าว+หมูทอดแดดเดียว', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 480],
+                ['แกงเขียวหวานไก่', 'กับข้าว', 0, IMG_TOMYUM, 270],
+                ['ผัดผักบุ้ง', 'กับข้าว', 0, IMG_VEG_STIR, 160],
+                ['แกงจืดลูกเงาะหมูสับ', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['กุ้งอบวุ้นเส้น', 'กับข้าว', 0, IMG_SHRIMP, 260],
+                ['ผัดเห็ดชิเมจิหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ไก่ทอดผัดพริกสามสี', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 260],
+                ['แกงจืดกะหล่ำปลีไก่สับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['เต้าหู้ปลานึ่ง (น้ำจิ้มซีฟุ้ด)', 'กับข้าว', 0, IMG_FISH, 190],
+                ['ปีกบนไก่น้ำแดง', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 270],
+                ['กระเจี๊ยบผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['หมูทอดแดดเดียว', 'กับข้าว', 0, IMG_GARLIC_PORK, 300],
+                ['แกงจืดโหระพาหมูสับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ซุปมันเทศ', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปเผือก', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปงาดำ', 'ซุป', 0, IMG_SOUP, 180],
+                ['ลูกเดือดต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['กล้วยบวดชี', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['กล้วยบวดชีนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 240],
+                ['มันม่วง+ข้าวโพดต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 170],
+                ['น้ำเก๊กฮวย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำจับเลี้ยง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะลิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 7, 22
+            '7,22': [
+                ['บิบิมบับ (ข้าวยำเกาหลี)', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 460],
+                ['ข้าว+ไก่สับผัดขิง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าว+ผัดผักรวมน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ข้าว+ผัดกวางตุ้งหมูสับเห็ดหอม', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+สะโพกไก่ผัดตะไคร้', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 430],
+                ['ข้าว+ตับหมูผัดพริกหยวก', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 440],
+                ['ข้าว+บวบผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+กุ้งผัดฉ่า', 'อาหารจานเดียว', 0, IMG_SHRIMP, 430],
+                ['แกงเผ็ดไก่ใส่ฟักทอง', 'กับข้าว', 0, IMG_TOMYUM, 260],
+                ['ไก่สับผัดขิง', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['ผัดผักรวมน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 170],
+                ['แกงจืดไข่น้ำหมูสับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ผัดกวางตุ้งหมูสับเห็ดหอม', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['สะโพกไก่ผัดตะไคร้', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 230],
+                ['ตับหมูผัดพริกหยวก', 'กับข้าว', 0, IMG_GARLIC_PORK, 240],
+                ['แกงจืดกระดูกหมูรากบัว', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['บวบผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['กระดูกหมูอ่อนอบ', 'กับข้าว', 0, IMG_GARLIC_PORK, 280],
+                ['ต้มซุปปีกบนไก่', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['กุ้งผัดฉ่า', 'กับข้าว', 0, IMG_SHRIMP, 230],
+                ['ซุปข้าวโพด', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปผักโขม', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปมะเขือเทศ', 'ซุป', 0, IMG_SOUP, 130],
+                ['ถั่วแดงต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['มันต้มขิง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['น้ำเก๊กฮวยตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะลิ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 8, 23
+            '8,23': [
+                ['ก๋วยเตี๋ยวเส้นใหญ่หมูสับน้ำใส', 'อาหารจานเดียว', 0, IMG_SOUP, 420],
+                ['ข้าว+ยำกุนเชียง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 470],
+                ['ข้าว+ผัดถั่วงอกหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดผักกาดขาวหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ปีกบนไก่ต้มซีอิ๊ว', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 440],
+                ['ข้าว+ผัดคะน้ากุ้ง', 'อาหารจานเดียว', 0, IMG_SHRIMP, 410],
+                ['ข้าว+ผัดผักรวมไก่สับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+หมูสับผัดน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 430],
+                ['ข้าว+ผัดบล็อคโคลี่กุ้ง', 'อาหารจานเดียว', 0, IMG_SHRIMP, 410],
+                ['เต้าเจี้ยวหลนหมูสับ+ผักสด', 'กับข้าว', 0, IMG_VEG_STIR, 230],
+                ['ยำกุนเชียง', 'กับข้าว', 0, IMG_GARLIC_PORK, 270],
+                ['ผัดถั่วงอกหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['แกงจืดสาหร่ายลูกชิ้นปลา', 'กับข้าว', 0, IMG_SOUP, 160],
+                ['ผัดผักกาดขาวหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ปีกบนไก่ต้มซีอิ๊ว', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 240],
+                ['เต้าหู้ขาวราดซอสมะเขือเทศหมูสับ', 'กับข้าว', 0, IMG_SOUP, 210],
+                ['ผัดคะน้ากุ้ง', 'กับข้าว', 0, IMG_SHRIMP, 210],
+                ['เกาเหลาหมูสับลูกชิ้นหมู', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['ไข่ลูกเขย', 'กับข้าว', 0, IMG_SOUP, 270],
+                ['ผัดผักรวมไก่สับ', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['หมูสับผัดน้ำมันหอย', 'กับข้าว', 0, IMG_GARLIC_PORK, 230],
+                ['ผัดบล็อคโคลี่กุ้ง', 'กับข้าว', 0, IMG_SHRIMP, 210],
+                ['แกงจืดมะระยัดไส้หมูสับ', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['ซุปมันม่วง', 'ซุป', 0, IMG_SOUP, 155],
+                ['ซุปเห็ดเข็มทอง', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปฟักทอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ลูกเดือดต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['สาคูข้าวโพด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 210],
+                ['สาคูข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['บวดฟักทอง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดฟักทองนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 235],
+                ['ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำเก๊กฮวย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 9, 24
+            '9,24': [
+                ['ข้าว+หมูสับอบ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าว+มะเขือเทศผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดถั่วฝักยาวหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+ผัดแตงกวาหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ปลานิลทอดผัดขิง', 'อาหารจานเดียว', 0, IMG_FISH, 440],
+                ['ข้าว+ตับหมูผัดพริกไทยดำ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 440],
+                ['โจ๊กปลากะพง', 'โจ๊ก', 0, IMG_PORRIDGE, 275],
+                ['มัสมั่นสะโพกไก่', 'กับข้าว', 0, IMG_TOMYUM, 290],
+                ['หมูสับอบ', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['มะเขือเทศผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ไข่ต้มทรงเครื่องหมูสับ', 'กับข้าว', 0, IMG_SOUP, 240],
+                ['ผัดถั่วฝักยาวหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดไชเท้าหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ผัดแตงกวาหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ปลานิลทอดผัดขิง', 'กับข้าว', 0, IMG_FISH, 250],
+                ['ตับหมูผัดพริกไทยดำ', 'กับข้าว', 0, IMG_GARLIC_PORK, 240],
+                ['ปีกบนไก่ตุ๋นยาจีนเห็ดหอม', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['ซุปเห็ดแชมปิญอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปมันเทศ', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปถั่วแดง', 'ซุป', 0, IMG_SOUP, 170],
+                ['กล้วยต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['บวดเผือก', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดเผือกนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 235],
+                ['ถั่วเขียวต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['น้ำอัญชันใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูมขิงสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 10, 25
+            '10,25': [
+                ['เส้นใหญ่ผัดซีอิ๊วหมู', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 460],
+                ['ข้าว+ไชโป๊ผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+มะระผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ตับหมูผัดกระเทียม', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 440],
+                ['ข้าว+ผัดพริกขิงลูกชิ้นปลา', 'อาหารจานเดียว', 0, IMG_FISH, 430],
+                ['ข้าว+หมูแดงย่างน้ำมันงา', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 450],
+                ['ข้าวต้มหมูปั้นก้อน', 'โจ๊ก', 0, IMG_PORRIDGE, 310],
+                ['ต้มข่าไก่', 'กับข้าว', 0, IMG_TOMYUM, 260],
+                ['ไชโป๊ผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['มะระผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ตับหมูผัดกระเทียม', 'กับข้าว', 0, IMG_GARLIC_PORK, 240],
+                ['แกงจืดปีกบนไก่เยื่อไผ่', 'กับข้าว', 0, IMG_SOUP, 210],
+                ['ผัดวุ้นเส้นกุ้งใส่ไข่', 'กับข้าว', 0, IMG_SHRIMP, 250],
+                ['ผัดกวางตุ้งผัดหมูสับเห็ดหอม', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดแตงกวายัดไส้ไก่สับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ผัดพริกขิงลูกชิ้นปลา', 'กับข้าว', 0, IMG_FISH, 220],
+                ['หมูแดงย่างน้ำมันงา', 'กับข้าว', 0, IMG_GARLIC_PORK, 250],
+                ['ซุปงาดำ', 'ซุป', 0, IMG_SOUP, 180],
+                ['ซุปข้าวโพด', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปเผือก', 'ซุป', 0, IMG_SOUP, 160],
+                ['วุ้นกะทิใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['วุ้นนมสดใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['กล้วยต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['กล้วยบวดชี', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['กล้วยบวดชีนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 240],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำจับเลี้ยง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 11, 26
+            '11,26': [
+                ['ข้าวหน้าไก่เทอริยากิ', 'อาหารจานเดียว', 0, IMG_GRILL_CHICKEN, 440],
+                ['ข้าว+ปลากะพงน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_FISH, 420],
+                ['ข้าว+กุ้งผัดไข่คื่นฉ่าย', 'อาหารจานเดียว', 0, IMG_SHRIMP, 430],
+                ['ข้าว+ฟักทองผัดไข่ใบโหระพา', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+ปลากะพงทอดราดซอสน้ำปลา', 'อาหารจานเดียว', 0, IMG_FISH, 470],
+                ['โจ๊กไก่รวนเห็ดหอม', 'โจ๊ก', 0, IMG_PORRIDGE, 280],
+                ['น้ำพริกปลาทู+ไข่ต้ม+ผักต้ม', 'กับข้าว', 0, IMG_FISH, 240],
+                ['ปลากะพงน้ำมันหอย', 'กับข้าว', 0, IMG_FISH, 220],
+                ['เกาเหลาถั่วงอกหมูสับ', 'กับข้าว', 0, IMG_SOUP, 210],
+                ['กุ้งผัดไข่คื่นฉ่าย', 'กับข้าว', 0, IMG_SHRIMP, 230],
+                ['ผัดผักสี่สหายน้ำแดง', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['แกงจืดฟักหมูปั้นก้อน', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ฟักทองผัดไข่ใบโหระพา', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ปลากะพงทอดราดซอสน้ำปลา', 'กับข้าว', 0, IMG_FISH, 270],
+                ['เต้าหู้ไข่ทรงเครื่องหมูสับ', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['แกงจืดกระดูกหมูอ่อนหน่อไม้สด', 'กับข้าว', 0, IMG_SOUP, 200],
+                ['ซุปถั่วแดง', 'ซุป', 0, IMG_SOUP, 170],
+                ['ซุปมันม่วง', 'ซุป', 0, IMG_SOUP, 155],
+                ['ซุปผักโขม', 'ซุป', 0, IMG_SOUP, 140],
+                ['ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['บวดข้าวโพด(ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['เผือกต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 160],
+                ['น้ำรากบัว', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 12, 27
+            '12,27': [
+                ['บะหมี่น้ำหมูแดง', 'อาหารจานเดียว', 0, IMG_SOUP, 450],
+                ['ข้าว+ผัดดอกหอมลูกชิ้นปลา', 'อาหารจานเดียว', 0, IMG_FISH, 410],
+                ['ข้าว+ไก่ผัดผงกะหรี่', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 470],
+                ['ข้าว+ผัดเปรี้ยวหวานหมูชิ้น', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 460],
+                ['ข้าว+ผัดถั่วฝักยาวหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 420],
+                ['ข้าว+ผัดพริกขิงหมูชิ้น', 'อาหารจานเดียว', 0, IMG_BASIL, 470],
+                ['ข้าว+กะหล่ำปลีผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['แกงคั่วสับปะรดกุ้ง', 'กับข้าว', 0, IMG_TOMYUM, 250],
+                ['แกงจืดกะหล่ำปลีหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ปลานิลนึ่งขิงเห็ดหอม', 'กับข้าว', 0, IMG_FISH, 210],
+                ['ไก่ผัดผงกะหรี่', 'กับข้าว', 0, IMG_FRIED_RICE, 260],
+                ['ผัดเปรี้ยวหวานหมูชิ้น', 'กับข้าว', 0, IMG_GARLIC_PORK, 260],
+                ['ผัดถั่วฝักยาวหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดสาหร่ายหมูสับ', 'กับข้าว', 0, IMG_SOUP, 160],
+                ['ปลาเส้นทอด(น้ำจิ้มซีฟู้ด)', 'กับข้าว', 0, IMG_FISH, 250],
+                ['ผัดพริกขิงหมูชิ้น', 'กับข้าว', 0, IMG_BASIL, 260],
+                ['ปลานิลทอดราดซอสมะขาม', 'กับข้าว', 0, IMG_FISH, 280],
+                ['กะหล่ำปลีผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ปีกบนไก่ต้มน้ำปลา', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 240],
+                ['แกงจืดเห็ดหูหนูฟองเต้าหู้หมูสับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ซุปมันฝรั่ง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปเห็ดแชมปิญอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปมันเทศ', 'ซุป', 0, IMG_SOUP, 160],
+                ['มันต้มขิง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['ถั่วเขียวต้มน้ำลำไย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 210],
+                ['ถั่วเขียวต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['ฟักทอง+มันม่วงต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 150],
+                ['น้ำเก๊กฮวย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำจับเลี้ยง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำมะตูมขิงสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 13, 28
+            '13,28': [
+                ['ข้าวคลุกกะปิ', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 480],
+                ['ข้าว+หมูสับอบ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าว+ปลากะพงทอดผัดคื่นฉ่าย', 'อาหารจานเดียว', 0, IMG_FISH, 450],
+                ['ข้าว+ผัดบวบหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดบล็อคโคลี่หมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+หมูผัดกะปิ', 'อาหารจานเดียว', 0, IMG_BASIL, 460],
+                ['ข้าว+ผัดน้ำเต้าหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+กุ้งผัดโหระพา', 'อาหารจานเดียว', 0, IMG_SHRIMP, 420],
+                ['โจ๊กหมูปั้นก้อน', 'โจ๊ก', 0, IMG_PORRIDGE, 300],
+                ['ต้มจับฉ่ายปีกบนไก่', 'กับข้าว', 0, IMG_SOUP, 210],
+                ['หมูสับอบ', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['แกงจืดเต้าหู้สาหร่ายหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ปลาทอดกะพงผัดคื่นฉ่าย', 'กับข้าว', 0, IMG_FISH, 250],
+                ['ผัดบวบหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['ผัดบล็อคโคลี่หมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['เต้าหู้ไข่ทรงเครื่องไก่สับ', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['แกงจืดฟักปีกบนไก่', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['หมูผัดกะปิ', 'กับข้าว', 0, IMG_BASIL, 260],
+                ['ผัดน้ำเต้าหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['แกงจืดมะระยัดไส้ไก่สับ', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['กุ้งผัดโหระพา', 'กับข้าว', 0, IMG_SHRIMP, 220],
+                ['ซุปฟักทอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ซุปงาดำ', 'ซุป', 0, IMG_SOUP, 180],
+                ['ซุปเห็ดเข็มทอง', 'ซุป', 0, IMG_SOUP, 140],
+                ['ข้าวโพดเปียก', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 210],
+                ['เฉาก๊วยนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['มันม่วงต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 150],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำอัญชันใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 14, 29
+            '14,29': [
+                ['ก๋วยเตี๋ยวเส้นหมี่มะระไก่ตุ๋น', 'อาหารจานเดียว', 0, IMG_SOUP, 430],
+                ['ข้าว+ถั่วหวานแครอทผัดน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ตับหมูทอดกระเทียม', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 450],
+                ['ข้าว+ผัดผักรวมมิตรหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+ไก่สับผัดพริกไทยดำ', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 430],
+                ['ข้าว+ฟักทองผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+หมูย่าง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 460],
+                ['ข้าว+ไก่ผัดพริกเผา', 'อาหารจานเดียว', 0, IMG_BASIL, 450],
+                ['ขนมจีบกุ้ง', 'อาหารจานเดียว', 0, IMG_SHRIMP, 280],
+                ['ข้าวต้มกระดูกหมูอ่อน', 'โจ๊ก', 0, IMG_PORRIDGE, 310],
+                ['น้ำพริกหนุ่ม+ผัดต้ม+ไข่ต้ม', 'กับข้าว', 0, IMG_VEG_STIR, 220],
+                ['ถั่วหวานแครอทผัดน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['แกงจืดผัดกาดขาวหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ตับหมูทอดกระเทียม', 'กับข้าว', 0, IMG_GARLIC_PORK, 250],
+                ['แกงจืดไชเท้ากระดูกหมูอ่อน', 'กับข้าว', 0, IMG_SOUP, 190],
+                ['ผัดผักรวมมิตรหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['ไก่สับผัดพริกไทยดำ', 'กับข้าว', 0, IMG_GARLIC_PORK, 230],
+                ['ฟักทองผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['หมูย่าง', 'กับข้าว', 0, IMG_GARLIC_PORK, 260],
+                ['เกาเหลาต้มเลือดหมู', 'กับข้าว', 0, IMG_SOUP, 220],
+                ['ไก่ผัดพริกเผา', 'กับข้าว', 0, IMG_BASIL, 250],
+                ['ซุปแครอท', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปถั่วแดง', 'ซุป', 0, IMG_SOUP, 170],
+                ['ซุปข้าวโพด', 'ซุป', 0, IMG_SOUP, 160],
+                ['ฟักทองต้ม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 140],
+                ['บวดข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['ถั่วแดงต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['น้ำมะตูม', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำอัญชันใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 15, 30
+            '15,30': [
+                ['ข้าวหมูแดง', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 460],
+                ['ข้าว+หมูสับผัดต้นหอม', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 420],
+                ['ข้าว+กุ้งผัดไข่คื่นฉ่าย', 'อาหารจานเดียว', 0, IMG_SHRIMP, 430],
+                ['ข้าว+เห็ดรวมผัดน้ำมันหอย', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 390],
+                ['ข้าว+ผัดแตงกวาหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดเผ็ดหมูมะเขือเปาะ', 'อาหารจานเดียว', 0, IMG_BASIL, 440],
+                ['ต้มยำทะเลน้ำข้น (กุ้ง,ปลากะพง)', 'กับข้าว', 0, IMG_TOMYUM, 250],
+                ['หมูสับผัดต้นหอม', 'กับข้าว', 0, IMG_GARLIC_PORK, 220],
+                ['ถั่วพูผัดน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 180],
+                ['กุ้งผัดไข่คื่นฉ่าย', 'กับข้าว', 0, IMG_SHRIMP, 230],
+                ['ไก่ทอดหาดใหญ่', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 320],
+                ['เห็ดรวมผัดน้ำมันหอย', 'กับข้าว', 0, IMG_VEG_STIR, 170],
+                ['ไข่ลูกสะใภ้', 'กับข้าว', 0, IMG_SOUP, 270],
+                ['ผัดแตงกวาหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ปีกบนไก่ทอด', 'กับข้าว', 0, IMG_GRILL_CHICKEN, 290],
+                ['ผัดเผ็ดหมูมะเขือเปาะ', 'กับข้าว', 0, IMG_BASIL, 240],
+                ['ซุปมันเทศ', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปเผือก', 'ซุป', 0, IMG_SOUP, 160],
+                ['ซุปมันม่วง', 'ซุป', 0, IMG_SOUP, 155],
+                ['ลูกเดือยต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 190],
+                ['บวดข้าวโพด(ปรุงรสปกติ)', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดข้าวโพดนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 230],
+                ['รากบัวแป๊ะก๊วยน้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['น้ำใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำอัญชันใบเตย', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำรากบัว', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ],
+            // วันที่ 31
+            '31': [
+                ['ยากิโซบะ+ไก่ทอด', 'อาหารจานเดียว', 0, IMG_FRIED_RICE, 480],
+                ['ข้าว+ฟักทองผัดไข่ใบโหระพา', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['ข้าว+มะเขือเทศผัดไข่', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดบวบหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 400],
+                ['ข้าว+ผัดดอกหอมหมูสับ', 'อาหารจานเดียว', 0, IMG_VEG_STIR, 410],
+                ['เกี๊ยวซ่าทอด', 'อาหารจานเดียว', 0, IMG_GARLIC_PORK, 320],
+                ['ข้าวต้มหมูรวนซีอิ๊ว', 'โจ๊ก', 0, IMG_PORRIDGE, 300],
+                ['ฟักทองผัดไข่ใบโหระพา', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดแตงกวาหมูสับ', 'กับข้าว', 0, IMG_SOUP, 170],
+                ['ไข่ต้มทรงเครื่องหมูสับ', 'กับข้าว', 0, IMG_SOUP, 240],
+                ['แกงจืดไชเท้าปีกบนไก่', 'กับข้าว', 0, IMG_SOUP, 180],
+                ['ตับไก่ผัดหอมใหญ่', 'กับข้าว', 0, IMG_GARLIC_PORK, 240],
+                ['มะเขือเทศผัดไข่', 'กับข้าว', 0, IMG_VEG_STIR, 190],
+                ['ผัดบวบหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 200],
+                ['เต้าหู้ปลาคั่วพริกเกลือ', 'กับข้าว', 0, IMG_FISH, 230],
+                ['ผัดดอกหอมหมูสับ', 'กับข้าว', 0, IMG_VEG_STIR, 210],
+                ['แกงจืดน้ำเต้าไก่สับ', 'กับข้าว', 0, IMG_SOUP, 160],
+                ['ซุปมะเขือเทศ', 'ซุป', 0, IMG_SOUP, 130],
+                ['ซุปดอกกะหล่ำ', 'ซุป', 0, IMG_SOUP, 140],
+                ['ซุปเห็ดแชมปิญอง', 'ซุป', 0, IMG_SOUP, 150],
+                ['ถั่วแดงต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['บวดฟักทอง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 220],
+                ['บวดฟักทองนมสด', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 235],
+                ['ถั่วเขียวต้มน้ำตาล', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DESSERT, 200],
+                ['นมถั่วเหลืองงาดำ', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 90],
+                ['น้ำจับเลี้ยง', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60],
+                ['น้ำตะไคร้', 'อาหารว่าง/ขนมหวาน/เครื่องดื่มสมุนไพร', 0, IMG_DRINK, 60]
+            ]
+        };
+
+        const EXPANDED_DAILY_2_TO_31 = Object.entries(DAILY_CYCLE_2_TO_31).flatMap(([daysKey, items]) => {
+            const dayList = daysKey.split(',').map(Number);
+            return items.map((item, idx) => ({
+                id: `D_${daysKey.replace(/,/g, '_')}_${String(idx + 1).padStart(2, '0')}`,
+                name: item[0],
+                category: item[1],
+                price: item[2],
+                image: item[3],
+                tag: `เมนูประจำวัน • ${item[1]}`,
+                kcal: item[4] || 400,
+                sourceType: 'DAILY_DATE',
+                dayOfWeek: 'ALL',
+                dayOfMonthList: dayList,
+                desc: `${item[0]} (${item[1]}) ปรุงสดใหม่ตามมาตรฐานโภชนาการ`,
+                available: true
+            }));
+        });
+
+        const DIET_FORMULAS = [
+            { id: 'ปกติ', label: 'ปกติ', badge: 'bg-gray-100 text-gray-800 border-gray-300', desc: 'สูตรมาตรฐานโภชนาการโรงพยาบาล' },
+            { id: 'Low Salt', label: 'Low Salt', badge: 'bg-sky-100 text-sky-800 border-sky-300', desc: 'จำกัดโซเดียม / ลดเค็ม' },
+            { id: 'Low Bac.', label: 'Low Bac.', badge: 'bg-purple-100 text-purple-800 border-purple-300', desc: 'อาหารปลอดเชื้อปรุงสุกพิเศษ' },
+            { id: 'ปรุงรส', label: 'ปรุงรส', badge: 'bg-amber-100 text-amber-800 border-amber-300', desc: 'ปรุงรสกลมกล่อมสำหรับผู้เบื่ออาหาร' },
+            { id: 'Low Fat', label: 'Low Fat', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', desc: 'จำกัดไขมัน / ลดน้ำมัน' },
+            { id: 'Low Salt&Low Fat', label: 'Low Salt & Low Fat', badge: 'bg-teal-100 text-teal-800 border-teal-300', desc: 'จำกัดทั้งโซเดียมและไขมัน' },
+            { id: 'DM', label: 'DM (เบาหวาน)', badge: 'bg-rose-100 text-rose-800 border-rose-300', desc: 'ควบคุมน้ำตาลและคาร์โบไฮเดรต' }
+        ];
+
+        const DEFAULT_MENU = [
+            ...EXPANDED_DAILY_2_TO_31,
+            ...RAW_MENU_ITEMS.map((item, idx) => ({
+                id: 'M' + String(idx + 1).padStart(3, '0'),
+                name: item[0],
+                category: item[1],
+                price: item[2],
+                image: item[3],
+                tag: item[4],
+                kcal: item[5] || 400,
+                sourceType: 'P03',
+                dayOfWeek: 'ALL',
+                desc: `${item[0]} (${item[1]}) เมนูสั่งเพิ่มเติมตามรายการ P03 ปรุงสดใหม่`,
+                available: true
+            }))
+        ];
 
         function safeLoadJSON(key, fallback) {
             try {
@@ -1038,10 +1654,11 @@
             orders: safeLoadJSON('cc_pos_orders', []),
             users: safeLoadJSON('cc_pos_users', DEFAULT_USERS),
             auditLogs: safeLoadJSON('cc_pos_audit_logs', []),
-            // Monthly Schedule Plan: { '2026-12-25': [ { id, name, price, qty, kcal } ] }
             monthlySchedule: safeLoadJSON('cc_pos_draft_schedule', {}),
             selectedMonth: getTodayISO().slice(0, 7),
             activeDate: getTodayISO(),
+            selectedMenuSource: 'DAILY',
+            selectedDietFormula: 'ปกติ',
             selectedCategory: 'ทั้งหมด',
             kitchenFilter: 'ALL_ACTIVE',
             isStaffAuthenticated: false,
@@ -1293,35 +1910,68 @@
             }
             document.getElementById('month-days-strip').innerHTML = html;
 
-            // Update active date banner
             document.getElementById('active-date-display').innerText = formatThaiDateShort(state.activeDate);
             const activeItems = state.monthlySchedule[state.activeDate] || [];
             const activeTotalQty = activeItems.reduce((s, i) => s + i.qty, 0);
             const activeTotalPrice = activeItems.reduce((s, i) => s + (i.price * i.qty), 0);
             const activeTotalKcal = activeItems.reduce((s, i) => s + ((i.kcal || 400) * i.qty), 0);
+            const hasUnpricedActive = activeItems.some(i => !i.price || i.price <= 0);
 
             document.getElementById('active-day-items-badge').innerHTML = activeTotalQty > 0
-                ? `<span class="text-emerald-800 font-bold">เลือกแล้ว ${activeTotalQty} กล่อง (฿${activeTotalPrice} • ~${activeTotalKcal.toLocaleString()} kcal)</span>`
-                : `<span class="text-gray-500">(ยังไม่มีเมนูในวันนี้ กด "+ เพิ่มลงวันนี้" ด้านล่าง)</span>`;
+                ? `<span class="text-emerald-800 font-bold">เลือกแล้ว ${activeTotalQty} กล่อง (฿${activeTotalPrice}${hasUnpricedActive ? ' + รอแจ้งราคา' : ''} • ~${activeTotalKcal.toLocaleString()} kcal)</span>`
+                : `<span class="text-gray-500">(ยังไม่มีเมนูในวันนี้ กด "+ เพิ่ม" ด้านล่าง)</span>`;
         }
 
-        function updateScheduleItem(menuId, delta) {
+        function selectDietFormula(formulaId) {
+            state.selectedDietFormula = formulaId;
+            renderCustomerView();
+        }
+
+        function selectMenuSource(src) {
+            state.selectedMenuSource = src;
+            state.selectedCategory = 'ทั้งหมด';
+            renderCustomerView();
+        }
+
+        function getActiveDayOfWeek() {
+            const [y, m, d] = state.activeDate.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function getActiveDayOfMonth() {
+            const parts = state.activeDate.split('-').map(Number);
+            return parts[2] || 1;
+        }
+
+        function updateScheduleItem(menuId, delta, dietFormula = null) {
             const item = state.menu.find(m => m.id === menuId);
             if (!item || !item.available) return;
+
+            const diet = dietFormula || state.selectedDietFormula || 'ปกติ';
+            const entryKey = `${menuId}__${diet}`;
 
             if (!state.monthlySchedule[state.activeDate]) {
                 state.monthlySchedule[state.activeDate] = [];
             }
+
             const dayList = state.monthlySchedule[state.activeDate];
-            const existing = dayList.find(x => x.id === menuId);
+            const existing = dayList.find(x => (x.entryKey || `${x.id}__${x.diet || 'ปกติ'}`) === entryKey);
 
             if (existing) {
                 existing.qty += delta;
                 if (existing.qty <= 0) {
-                    state.monthlySchedule[state.activeDate] = dayList.filter(x => x.id !== menuId);
+                    state.monthlySchedule[state.activeDate] = dayList.filter(x => (x.entryKey || `${x.id}__${x.diet || 'ปกติ'}`) !== entryKey);
                 }
             } else if (delta > 0) {
-                dayList.push({ id: item.id, name: item.name, price: item.price, kcal: item.kcal || 400, qty: 1 });
+                dayList.push({
+                    entryKey: entryKey,
+                    id: item.id,
+                    name: item.name,
+                    diet: diet,
+                    price: item.price,
+                    kcal: item.kcal || 400,
+                    qty: 1
+                });
             }
 
             if (state.monthlySchedule[state.activeDate].length === 0) {
@@ -1395,17 +2045,64 @@
         function renderCustomerView() {
             renderMonthStrip();
 
-            const categories = ['ทั้งหมด', ...new Set(state.menu.map(m => m.category))];
+            const formulaContainer = document.getElementById('diet-formula-selector');
+            if (formulaContainer) {
+                formulaContainer.innerHTML = DIET_FORMULAS.map(f => {
+                    const isSelected = state.selectedDietFormula === f.id;
+                    return `
+                        <button onclick="selectDietFormula('${f.id}')" title="${f.desc}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                            isSelected
+                                ? 'bg-teal-800 text-white border-teal-900 shadow-sm scale-105'
+                                : 'bg-white text-gray-700 border-gray-200 hover:border-teal-400'
+                        }">
+                            ${isSelected ? '<i class="fa-solid fa-circle-check text-emerald-300"></i>' : ''}
+                            <span>${f.label}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const dow = getActiveDayOfWeek();
+            const dom = getActiveDayOfMonth();
+            const fullDaysTh = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+            const dayBadgeEl = document.getElementById('daily-day-name-badge');
+            if (dayBadgeEl) dayBadgeEl.innerText = `${fullDaysTh[dow]}ที่ ${dom}`;
+
+            const btnDaily = document.getElementById('src-tab-DAILY');
+            const btnP03 = document.getElementById('src-tab-P03');
+            if (btnDaily && btnP03) {
+                btnDaily.className = state.selectedMenuSource === 'DAILY'
+                    ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-800 text-white shadow-sm transition flex items-center gap-1.5'
+                    : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition flex items-center gap-1.5';
+                btnP03.className = state.selectedMenuSource === 'P03'
+                    ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-800 text-white shadow-sm transition flex items-center gap-1.5'
+                    : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition flex items-center gap-1.5';
+            }
+
+            let sourceMenu = state.menu.filter(m => {
+                const isDateSpecific = m.sourceType === 'DAILY_DATE' || Array.isArray(m.dayOfMonthList);
+                const isDailyItem = isDateSpecific || m.sourceType === 'DAILY' || (m.dayOfWeek !== undefined && m.dayOfWeek !== 'ALL');
+                if (state.selectedMenuSource === 'DAILY') {
+                    if (isDateSpecific) {
+                        return Array.isArray(m.dayOfMonthList) && m.dayOfMonthList.includes(dom);
+                    }
+                    return isDailyItem && (m.dayOfWeek === 'EVERYDAY' || Number(m.dayOfWeek) === dow);
+                } else {
+                    return !isDailyItem;
+                }
+            });
+
+            const categories = ['ทั้งหมด', ...new Set(sourceMenu.map(m => m.category))];
             document.getElementById('customer-category-tabs').innerHTML = categories.map(cat => `
-                <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition ${state.selectedCategory === cat ? 'bg-teal-800 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition ${state.selectedCategory === cat ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
                     ${cat}
                 </button>
             `).join('');
 
             const query = (document.getElementById('customer-menu-search')?.value || '').trim().toLowerCase();
             let filteredMenu = state.selectedCategory === 'ทั้งหมด'
-                ? state.menu
-                : state.menu.filter(m => m.category === state.selectedCategory);
+                ? sourceMenu
+                : sourceMenu.filter(m => m.category === state.selectedCategory);
 
             if (query) {
                 filteredMenu = filteredMenu.filter(m =>
@@ -1416,30 +2113,43 @@
             }
 
             const activeDayList = state.monthlySchedule[state.activeDate] || [];
+            const currentDiet = state.selectedDietFormula || 'ปกติ';
 
-            document.getElementById('customer-menu-grid').innerHTML = filteredMenu.map(item => {
-                const inDay = activeDayList.find(c => c.id === item.id);
-                const qty = inDay ? inDay.qty : 0;
+            document.getElementById('customer-menu-grid').innerHTML = filteredMenu.length === 0
+                ? `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-gray-400 border border-dashed text-sm">ไม่พบรายการอาหารในหมวดนี้</div>`
+                : filteredMenu.map(item => {
+                const matchingEntries = activeDayList.filter(c => c.id === item.id);
+                const totalQtyForItem = matchingEntries.reduce((s, c) => s + c.qty, 0);
+                const currentFormulaEntry = matchingEntries.find(c => (c.diet || 'ปกติ') === currentDiet);
+                const qtyCurrentFormula = currentFormulaEntry ? currentFormulaEntry.qty : 0;
+
+                const dietSummaryBadges = matchingEntries.map(e =>
+                    `<span class="inline-block text-[10px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md mr-1 mt-1">${e.diet || 'ปกติ'} x${e.qty}</span>`
+                ).join('');
+
                 return `
-                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${qty > 0 ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-gray-100'} flex gap-3.5 items-center ${!item.available ? 'opacity-60' : ''}">
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${totalQtyForItem > 0 ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-gray-100'} flex gap-3.5 items-center ${!item.available ? 'opacity-60' : ''}">
                         <img src="${item.image}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=CC+Food'" alt="${item.name}" class="w-24 h-24 rounded-xl object-cover bg-gray-100 shrink-0">
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap mb-1">
                                 <span class="text-[10px] font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">${item.tag || item.category}</span>
                                 <span class="text-[10px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md">${item.kcal || 400} kcal</span>
                             </div>
-                            <h4 class="font-bold text-gray-900 text-sm sm:text-base leading-snug truncate">${item.name}</h4>
-                            <p class="text-xs text-gray-500 line-clamp-2 mt-0.5">${item.desc || ''}</p>
-                            <div class="flex items-center justify-between mt-2.5">
-                                <span class="font-bold text-teal-800 text-base">฿${item.price}</span>
+                            <h4 class="font-bold text-gray-900 text-sm sm:text-base leading-snug line-clamp-2">${item.name}</h4>
+                            ${dietSummaryBadges ? `<div class="mt-0.5">${dietSummaryBadges}</div>` : `<p class="text-xs text-gray-500 line-clamp-1 mt-0.5">${item.desc || ''}</p>`}
+                            <div class="flex items-center justify-between mt-2.5 gap-1">
+                                ${Number(item.price) > 0
+                                    ? `<span class="font-bold text-teal-800 text-base">฿${item.price}</span>`
+                                    : `<span class="text-xs font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg">เมนูประจำวัน (รอระบุราคา)</span>`
+                                }
                                 ${!item.available ? `<span class="text-xs font-semibold text-red-500 bg-red-50 px-2.5 py-1 rounded-lg">งดบริการชั่วคราว</span>` : `
-                                    <div class="flex items-center gap-2">
-                                        ${qty > 0 ? `
-                                            <button onclick="updateScheduleItem('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold flex items-center justify-center">-</button>
-                                            <span class="font-bold text-sm w-4 text-center text-emerald-700">${qty}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        ${qtyCurrentFormula > 0 ? `
+                                            <button onclick="updateScheduleItem('${item.id}', -1, '${currentDiet}')" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold flex items-center justify-center">-</button>
+                                            <span class="font-bold text-sm w-4 text-center text-emerald-700">${qtyCurrentFormula}</span>
                                         ` : ''}
-                                        <button onclick="updateScheduleItem('${item.id}', 1)" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
-                                            ${qty > 0 ? '+' : '+ เพิ่มลงวันนี้'}
+                                        <button onclick="updateScheduleItem('${item.id}', 1, '${currentDiet}')" class="px-2.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm whitespace-nowrap">
+                                            + เพิ่ม (${currentDiet})
                                         </button>
                                     </div>
                                 `}
@@ -1450,13 +2160,16 @@
             }).join('');
 
             const stats = getScheduleStats();
+            const hasAnyUnpriced = stats.dates.some(d => (state.monthlySchedule[d] || []).some(i => !i.price || i.price <= 0));
             document.getElementById('top-scheduled-days-count').innerText = stats.totalDays;
             const bar = document.getElementById('floating-cart-bar');
             if (stats.totalMeals > 0) {
                 bar.classList.remove('hidden');
                 document.getElementById('cart-days-badge').innerText = stats.totalDays;
                 document.getElementById('cart-meals-count').innerText = stats.totalMeals;
-                document.getElementById('cart-total-price').innerText = `฿${stats.foodSubtotal.toLocaleString()}`;
+                document.getElementById('cart-total-price').innerText = hasAnyUnpriced
+                    ? `฿${stats.foodSubtotal.toLocaleString()} (มีเมนูรอแจ้งราคา)`
+                    : `฿${stats.foodSubtotal.toLocaleString()}`;
             } else {
                 bar.classList.add('hidden');
             }
@@ -1492,12 +2205,16 @@
                             </div>
                             <div class="space-y-1.5">
                                 ${items.map(i => `
-                                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border text-xs sm:text-sm">
-                                        <span class="font-medium text-gray-800">${i.name} <span class="text-gray-400">(฿${i.price})</span></span>
-                                        <div class="flex items-center gap-2">
-                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', -1)" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">-</button>
+                                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border text-xs sm:text-sm gap-2">
+                                        <div class="min-w-0">
+                                            <span class="font-medium text-gray-800">${i.name}</span>
+                                            <span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200">สูตร: ${i.diet || 'ปกติ'}</span>
+                                            <span class="text-gray-400 text-xs ml-1">${Number(i.price) > 0 ? `(฿${i.price})` : '(รอแจ้งราคา)'}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', -1, '${i.diet || 'ปกติ'}')" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">-</button>
                                             <span class="font-bold w-4 text-center">${i.qty}</span>
-                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', 1)" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">+</button>
+                                            <button onclick="modifyModalDayItem('${dateIso}', '${i.id}', 1, '${i.diet || 'ปกติ'}')" class="w-6 h-6 rounded bg-gray-100 hover:bg-gray-200 font-bold">+</button>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -1509,9 +2226,9 @@
             document.getElementById('modal-monthly-summary').classList.remove('hidden');
         }
 
-        function modifyModalDayItem(dateIso, menuId, delta) {
+        function modifyModalDayItem(dateIso, menuId, delta, diet = 'ปกติ') {
             state.activeDate = dateIso;
-            updateScheduleItem(menuId, delta);
+            updateScheduleItem(menuId, delta, diet);
             openMonthlySummaryModal();
         }
 
@@ -1531,7 +2248,6 @@
                 `<option value="${z.id}">${z.name} (+฿${z.fee}/วัน)</option>`
             ).join('');
 
-            // Auto-select appropriate prepaid plan based on number of days
             const planRadios = document.querySelectorAll('input[name="prepaid-plan"]');
             planRadios.forEach(r => {
                 if (stats.totalDays >= 20 && r.value === 'MONTHLY_PREPAID') r.checked = true;
@@ -1645,7 +2361,7 @@
                 discountAmount: calc.discountAmount,
                 deliveryFeeTotal: calc.deliveryFeeTotal,
                 total: calc.grandTotal,
-                status: 'NEW', // NEW (รอตรวจสลิป), ACTIVE_PLAN (ยืนยันแล้วกำลังส่งตามวัน), COMPLETED, CANCELLED
+                status: 'NEW',
                 orderDate: now.toLocaleDateString('th-TH'),
                 time: now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
                 createdAt: Date.now()
@@ -1658,7 +2374,6 @@
             renderCustomerView();
             renderKitchenView();
 
-            // Open PromptPay QR Modal for Prepaid Payment
             document.getElementById('pqr-amount').innerText = `฿${newOrder.total.toLocaleString('th-TH', { minimumFractionDigits: 2 })}`;
             document.getElementById('pqr-order-id').innerText = newOrder.id;
             const qrEl = document.getElementById('customer-promptpay-qr');
@@ -1722,7 +2437,7 @@
                             ${dates.map(d => `
                                 <div class="flex items-center justify-between border-b last:border-0 pb-1 last:pb-0">
                                     <span class="font-semibold text-teal-900">${formatThaiDateShort(d)}</span>
-                                    <span class="text-gray-600">${o.schedule[d].map(i => `${i.name} x${i.qty}`).join(', ')}</span>
+                                    <span class="text-gray-600">${o.schedule[d].map(i => `${i.name} [${i.diet || 'ปกติ'}] x${i.qty}`).join(', ')}</span>
                                 </div>
                             `).join('')}
                         </div>
@@ -1802,7 +2517,7 @@
                                 ${dates.map(d => `
                                     <div class="flex justify-between gap-2 border-b last:border-0 pb-1 last:pb-0">
                                         <span class="font-semibold shrink-0 ${d === todayIso ? 'text-purple-700' : 'text-gray-700'}">${formatThaiDateShort(d)}</span>
-                                        <span class="text-right text-gray-600">${o.schedule[d].map(i => `${i.name} x${i.qty}`).join(', ')}</span>
+                                        <span class="text-right text-gray-600">${o.schedule[d].map(i => `${i.name} <strong class="text-teal-800">[${i.diet || 'ปกติ'}]</strong> x${i.qty}`).join(', ')}</span>
                                     </div>
                                 `).join('')}
                             </div>
@@ -1882,7 +2597,7 @@
                     </div>
                     <div style="margin:6px 0;border-bottom:1px dashed #000;padding-bottom:6px;">
                         <strong>รายการอาหารวันนี้:</strong><br>
-                        ${items.map(i => `- ${i.name} x${i.qty}`).join('<br>')}
+                        ${items.map(i => `- ${i.name} <strong>[${i.diet || 'ปกติ'}]</strong> x${i.qty}`).join('<br>')}
                     </div>
                     <div style="font-size:11px;">
                         <strong>โภชนาการ:</strong> ${o.nutritionGoal}<br>
@@ -1908,7 +2623,6 @@
         }
 
         function renderAdminView() {
-            // 1. Menu Table
             const q = (document.getElementById('admin-menu-search')?.value || '').trim().toLowerCase();
             const filtered = q ? state.menu.filter(m => m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)) : state.menu;
             document.getElementById('admin-menu-count').innerText = `ทั้งหมด ${filtered.length} รายการ`;
@@ -1925,7 +2639,12 @@
                     </td>
                     <td class="p-3 text-gray-600">${m.category}</td>
                     <td class="p-3"><span class="text-xs bg-teal-50 text-teal-800 px-2 py-0.5 rounded-md">${m.tag || '-'}</span></td>
-                    <td class="p-3 font-bold">฿${m.price}</td>
+                    <td class="p-3 font-bold">
+                        ${Number(m.price) > 0
+                            ? `฿${m.price}`
+                            : `<button onclick="startEditMenuItem('${m.id}')" class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg">+ เพิ่มราคา</button>`
+                        }
+                    </td>
                     <td class="p-3">
                         <button onclick="toggleMenuAvailability('${m.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
                             ${m.available ? 'พร้อมเสิร์ฟ' : 'ปิดชั่วคราว'}
@@ -1938,7 +2657,6 @@
                 </tr>
             `).join('');
 
-            // 2. Delivery Zones
             document.getElementById('admin-zones-table').innerHTML = state.deliveryZones.map(z => `
                 <tr>
                     <td class="p-3.5 font-semibold text-gray-900">${z.name}</td>
@@ -1949,7 +2667,6 @@
                 </tr>
             `).join('');
 
-            // 3. Reports
             const validOrders = state.orders.filter(o => o.status !== 'CANCELLED');
             const monthlyOrders = validOrders.filter(o => o.prepaidPlan === 'MONTHLY_PREPAID');
             const otherOrders = validOrders.filter(o => o.prepaidPlan !== 'MONTHLY_PREPAID');
@@ -1971,7 +2688,6 @@
                 </tr>
             `).join('');
 
-            // 4. Users & Logs
             document.getElementById('admin-users-table').innerHTML = state.users.map(u => `
                 <tr>
                     <td class="p-3 font-semibold">${u.name}</td>
@@ -1992,7 +2708,6 @@
                 </tr>
             `).join('');
 
-            // 6. Executive Dashboard
             const totalMeals = validOrders.reduce((s, o) => s + (o.totalMeals || 0), 0);
             const delivCount = validOrders.filter(o => o.deliveryMethod === 'DELIVERY').length;
             const delivPct = validOrders.length > 0 ? Math.round((delivCount / validOrders.length) * 100) : 0;
@@ -2072,7 +2787,14 @@
             document.getElementById('new-menu-cat').value = m.category;
             document.getElementById('new-menu-price').value = m.price;
             document.getElementById('new-menu-tag').value = m.tag || '';
-            document.getElementById('new-menu-kcal').value = m.kcal || 400;
+            const daySelect = document.getElementById('new-menu-day-of-week');
+            if (daySelect) {
+                if (m.sourceType === 'DAILY_DATE' && Array.isArray(m.dayOfMonthList) && m.dayOfMonthList.length > 0) {
+                    daySelect.value = `DOM_${m.dayOfMonthList[0]}`;
+                } else {
+                    daySelect.value = (m.sourceType === 'DAILY' && m.dayOfWeek !== undefined) ? String(m.dayOfWeek) : 'ALL';
+                }
+            }
             document.getElementById('new-menu-desc').value = m.desc || '';
             document.getElementById('menu-image-preview').src = m.image;
             document.getElementById('save-menu-btn').innerHTML = `<i class="fa-solid fa-save mr-1"></i> บันทึกการแก้ไข`;
@@ -2085,7 +2807,8 @@
             document.getElementById('new-menu-name').value = '';
             document.getElementById('new-menu-price').value = '';
             document.getElementById('new-menu-tag').value = '';
-            document.getElementById('new-menu-kcal').value = '';
+            const daySelect = document.getElementById('new-menu-day-of-week');
+            if (daySelect) daySelect.value = 'ALL';
             document.getElementById('new-menu-desc').value = '';
             document.getElementById('new-menu-image').value = '';
             uploadedMenuBase64 = '';
@@ -2097,28 +2820,41 @@
             const editId = document.getElementById('edit-menu-id').value;
             const name = document.getElementById('new-menu-name').value.trim();
             const category = document.getElementById('new-menu-cat').value;
-            const price = parseFloat(document.getElementById('new-menu-price').value);
+            const rawPrice = document.getElementById('new-menu-price').value.trim();
+            const price = rawPrice === '' ? 0 : parseFloat(rawPrice);
             const tag = document.getElementById('new-menu-tag').value.trim();
-            const kcal = parseInt(document.getElementById('new-menu-kcal').value, 10) || 400;
+            const dayOfWeekVal = document.getElementById('new-menu-day-of-week')?.value || 'ALL';
+            const kcal = 400;
             const desc = document.getElementById('new-menu-desc').value.trim();
             const imgUrl = document.getElementById('new-menu-image').value.trim();
 
-            if (!name || isNaN(price) || price <= 0) {
-                showToast('กรุณากรอกชื่อเมนูและราคาให้ถูกต้อง');
+            if (!name || isNaN(price) || price < 0) {
+                showToast('กรุณากรอกชื่อเมนูให้ถูกต้อง (หากยังไม่กำหนดราคาให้ใส่ 0 หรือเว้นว่าง)');
                 return;
             }
             const finalImg = uploadedMenuBase64 || imgUrl || IMG_GRILL_CHICKEN;
+            let sourceType = 'P03';
+            let dayOfWeek = 'ALL';
+            let dayOfMonthList = null;
+
+            if (dayOfWeekVal.startsWith('DOM_')) {
+                sourceType = 'DAILY_DATE';
+                dayOfMonthList = [Number(dayOfWeekVal.replace('DOM_', ''))];
+            } else if (dayOfWeekVal !== 'ALL') {
+                sourceType = 'DAILY';
+                dayOfWeek = Number(dayOfWeekVal);
+            }
 
             if (editId) {
                 const m = state.menu.find(x => x.id === editId);
                 if (m) {
-                    Object.assign(m, { name, category, price, tag: tag || category, kcal, desc: desc || m.desc, image: finalImg });
+                    Object.assign(m, { name, category, price, tag: tag || category, kcal, sourceType, dayOfWeek, dayOfMonthList, desc: desc || m.desc, image: finalImg });
                     logStaffActivity('แก้ไขเมนูอาหาร', `${name} (฿${price})`);
                 }
             } else {
                 state.menu.push({
                     id: 'M' + Date.now().toString().slice(-4),
-                    name, category, price, tag: tag || category, kcal,
+                    name, category, price, tag: tag || category, kcal, sourceType, dayOfWeek, dayOfMonthList,
                     desc: desc || `${name} ปรุงสดใหม่ตามมาตรฐานโภชนาการ`,
                     image: finalImg, available: true
                 });
@@ -2144,18 +2880,39 @@
         }
 
         function importStandard92Menu() {
-            const existing = new Set(state.menu.map(m => m.name.trim()));
+            const existing = new Set(state.menu.map(m => `${m.name.trim()}__${(m.dayOfMonthList || []).join(',')}`));
             let added = 0;
             DEFAULT_MENU.forEach(item => {
-                if (!existing.has(item.name.trim())) {
-                    state.menu.push({ ...item, id: 'M' + Date.now().toString().slice(-4) + Math.floor(Math.random() * 99) });
+                const key = `${item.name.trim()}__${(item.dayOfMonthList || []).join(',')}`;
+                if (!existing.has(key)) {
+                    state.menu.push({ ...item, id: 'M' + Date.now().toString().slice(-4) + Math.floor(Math.random() * 999) });
                     added++;
                 }
             });
             saveState();
             renderAdminView();
             renderCustomerView();
-            showToast(added > 0 ? `เพิ่มเมนูอาหารใหม่ ${added} รายการเรียบร้อย` : 'มีรายการอาหารครบทั้ง 92 เมนูอยู่แล้ว');
+            showToast(added > 0 ? `เพิ่มเมนูอาหารใหม่ ${added} รายการเรียบร้อย` : 'มีรายการอาหารครบทั้งหมดในระบบอยู่แล้ว');
+        }
+
+        function syncAllStandardMenusToDb() {
+            const existingMap = new Map(state.menu.map(m => [`${m.name.trim()}__${(m.dayOfMonthList || []).join(',')}`, m]));
+            const mergedMenu = DEFAULT_MENU.map(defItem => {
+                const key = `${defItem.name.trim()}__${(defItem.dayOfMonthList || []).join(',')}`;
+                const prev = existingMap.get(key);
+                if (prev) {
+                    existingMap.delete(key);
+                    return { ...defItem, price: prev.price, available: prev.available };
+                }
+                return { ...defItem };
+            });
+            existingMap.forEach(customItem => mergedMenu.push(customItem));
+            state.menu = mergedMenu;
+            logStaffActivity('อัปเดตฐานข้อมูลเมนู', 'อัปเดตเมนูประจำวัน 1-31 (รวมวันที่ 1, 16) และเมนู P03 ลงฐานข้อมูล');
+            saveState(true);
+            renderAdminView();
+            renderCustomerView();
+            showToast('อัปเดตเมนูวันที่ 1, 16 และครบทั้ง 31 วันลงฐานข้อมูลเรียบร้อยแล้ว!');
         }
 
         // Delivery Zones CRUD
